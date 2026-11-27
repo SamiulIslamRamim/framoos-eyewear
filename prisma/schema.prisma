@@ -203,22 +203,24 @@ model OrderItem {
 }
 
 model Prescription {
-  id          String     @id @default(cuid())
-  orderItemId String?    @unique
-  orderItem   OrderItem? @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
-  name        String
-  contact     String // whatsapp / email
-  cardUrl     String? // uploaded prescription card photo (ImageKit)
-  cardFileId  String?
-  rightSph    String?
-  rightCyl    String?
-  rightAxis   String?
-  leftSph     String?
-  leftCyl     String?
-  leftAxis    String?
-  pd          String?
-  handled     Boolean    @default(false)
-  createdAt   DateTime   @default(now())
+  id           String     @id @default(cuid())
+  orderItemId  String?    @unique
+  orderItem    OrderItem? @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
+  productId    String?
+  productTitle String     @default("")
+  whatsapp     String
+  email        String
+  cardUrl      String? // private ImageKit file
+  cardFileId   String?
+  rightSph     String?
+  rightCyl     String?
+  rightAxis    String?
+  leftSph      String?
+  leftCyl      String?
+  leftAxis     String?
+  pd           String?
+  handled      Boolean    @default(false)
+  createdAt    DateTime   @default(now())
 
   @@map("prescriptions")
 }
@@ -242,3 +244,4 @@ model Subscriber {
 
   @@map("subscribers")
 }
+

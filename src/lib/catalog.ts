@@ -85,3 +85,33 @@ export async function searchCards(q: string) {
   return rows.map(toCard);
 }
 const EMPTY: CatalogFilters = { q: "", brands: [], collection: null, min: null, max: null, materials: [], sort: "featured", page: 1 };
+
+export type ProductDetail = ProductCardData & {
+  sku: string; lensHeight: number; frameWidth: number; hinge: string; gender: string; images: string[];
+};
+
+export async function getProductBySlug(slug: string): Promise<ProductDetail | null> {
+  const p = await prisma.product.findFirst({
+    where: { slug, isPublished: true },
+    include: { brand: true, variants: { orderBy: { position: "asc" } }, images: { orderBy: { position: "asc" } } },
+  });
+  if (!p) return null;
+  return {
+    ...toCard(p), sku: p.sku, lensHeight: p.lensHeight, frameWidth: p.frameWidth,
+    hinge: p.hinge, gender: p.gender, images: p.images.map((i) => i.url),
+  };
+}
+
+export async function getRelated(id: string, brandName: string) {
+  const rows = await prisma.product.findMany({
+    where: { isPublished: true, id: { not: id } }, include, orderBy: ORDER.featured, take: 24,
+  });
+  rows.sort((a, b) => Number(b.brand.name === brandName) - Number(a.brand.name === brandName));
+  return rows.slice(0, 8).map(toCard);
+}
+
+export async function getLensOptions() {
+  const out: Record<string, Record<string, number>> = {};
+  for (const r of await prisma.lensOption.findMany()) (out[r.type] ??= {})[r.power] = r.price;
+  return out;
+}
