@@ -2,10 +2,9 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Glasses, Heart, Menu, Search, ShoppingBag } from "lucide-react";
+import { Heart, Menu, Search, ShoppingBag } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useCart } from "@/stores/cart";
-import { useTray } from "@/stores/tray";
 import { useWishlist } from "@/stores/wishlist";
 import { useUI } from "@/stores/ui";
 
@@ -23,7 +22,6 @@ export function Navbar() {
   const set = useUI((s) => s.set);
   const cartCount = useCart((s) => s.items.reduce((n, i) => n + i.qty, 0));
   const wishCount = useWishlist((s) => s.items.length);
-  const trayCount = useTray((s) => s.items.length);
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -65,10 +63,6 @@ export function Navbar() {
             className="hidden items-center gap-2 rounded-full border border-brand-border bg-brand-offwhite px-4 py-2 text-xs text-brand-muted transition hover:bg-brand-gray sm:flex">
             <Search className="size-4 text-brand-dark" /> Search frames...
             <kbd className="rounded border border-brand-border bg-white px-1.5 py-0.5 text-[10px] font-bold text-brand-dark">⌘K</kbd>
-          </button>
-          <button onClick={() => set({ trayOpen: true })} className={icon} title="Home Try-On tray" aria-label="Home Try-On tray">
-            <Glasses className="size-4" />
-            {trayCount > 0 && <span className={cn(badge, "bg-accent-blue")}>{trayCount}</span>}
           </button>
           <button onClick={() => set({ wishlistOpen: true })} className={icon} title="Favorites" aria-label="Favorites">
             <Heart className="size-4" />

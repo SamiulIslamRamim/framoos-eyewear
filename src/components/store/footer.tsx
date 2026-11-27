@@ -29,7 +29,6 @@ export function Footer() {
           <span className={h}>Support & Guarantee</span>
           <ul className={col}>
             <li><Link href="/track" className="hover:text-brand-dark">Order Tracking</Link></li>
-            <li><Link href="/pages/try-on-program" className="hover:text-brand-dark">Home Try-On Program</Link></li>
             <li><Link href="/pages/prescription-guide" className="hover:text-brand-dark">Prescription Guide</Link></li>
             <li><Link href="/pages/guarantee" className="hover:text-brand-dark">30-Day Guarantee</Link></li>
           </ul>
@@ -45,7 +44,6 @@ export function Footer() {
         <div className="flex gap-4">
           <Link href="/pages/privacy" className="hover:text-brand-dark">Privacy Policy</Link>
           <Link href="/pages/terms" className="hover:text-brand-dark">Terms of Service</Link>
-          <Link href="/pages/try-on-policy" className="hover:text-brand-dark">Home Try-On Policy</Link>
         </div>
       </div>
     </footer>

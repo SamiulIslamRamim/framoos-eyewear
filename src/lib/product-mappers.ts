@@ -10,7 +10,7 @@ export function productToInput(p: ProductFull): ProductInput {
     description: p.description, stockQty: p.stockQty,
     flags: {
       isNew: p.isNew, isBestSeller: p.isBestSeller, isPremium: p.isPremium, isFeatured: p.isFeatured,
-      isLimitedDrop: p.isLimitedDrop, isHomeTryOn: p.isHomeTryOn, inStock: p.inStock, isPublished: p.isPublished,
+      isLimitedDrop: p.isLimitedDrop, inStock: p.inStock, isPublished: p.isPublished,
     },
     variants: [...p.variants].sort((a, b) => a.position - b.position).map((v) => ({
       colorName: v.colorName, hex: v.hex, imageUrl: v.imageUrl, imageFileId: v.imageFileId,
@@ -34,7 +34,7 @@ export function toPayload(i: ProductInput, id = "optx-new") {
     originalPrice: i.originalPrice, currency: "BDT", description: i.description,
     badges: {
       isNew: i.flags.isNew, isBestSeller: i.flags.isBestSeller,
-      isPremium: i.flags.isPremium, isHomeTryOn: i.flags.isHomeTryOn,
+      isPremium: i.flags.isPremium,
     },
     measurements: { ...m, fit: frameFit(m.frameWidth), stamp: templeStamp(m.lensWidth, m.bridge, m.temple) },
     materials: { frame: i.materials.note, lens: i.materials.lensCoating, weight: i.materials.weight, hinge: i.materials.hinge },

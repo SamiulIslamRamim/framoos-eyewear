@@ -8,10 +8,9 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { SITE } from "@/lib/config";
 import { taka } from "@/lib/format";
 import { img } from "@/lib/img";
-import { addToBag, toggleTray, toggleWish } from "@/lib/store-actions";
+import { addToBag } from "@/lib/store-actions";
 import type { ProductCardData } from "@/lib/catalog";
 import { cartSubtotal, lineTotal, useCart } from "@/stores/cart";
-import { useTray } from "@/stores/tray";
 import { useUI } from "@/stores/ui";
 import { useWishlist } from "@/stores/wishlist";
 
@@ -75,7 +74,6 @@ function QuickView() {
   const p = useUI((s) => s.quickView);
   const set = useUI((s) => s.set);
   const [vi, setVi] = useState(0);
-  const inTray = useTray((s) => (p ? s.items.some((i) => i.id === p.id) : false));
   const v = p?.variants[vi] ?? p?.variants[0];
 
   return (
@@ -114,11 +112,6 @@ function QuickView() {
               <button onClick={() => addToBag(p, vi)} disabled={!p.inStock} className="flex-1 rounded-2xl bg-brand-dark py-3.5 text-white hover:bg-black disabled:opacity-50">
                 {p.inStock ? "Add to Bag" : "Sold Out"}
               </button>
-              {p.isHomeTryOn && (
-                <button onClick={() => toggleTray(p)} className="rounded-2xl border border-brand-border px-4 hover:border-brand-dark">
-                  {inTray ? "In Tray ✓" : "Try at Home"}
-                </button>
-              )}
             </div>
           </>
         )}

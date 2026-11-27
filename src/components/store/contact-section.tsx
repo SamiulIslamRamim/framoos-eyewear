@@ -25,7 +25,7 @@ export function ContactSection() {
         <div className="space-y-4 lg:col-span-5">
           <span className="block font-mono text-xs font-bold uppercase tracking-widest text-accent-neon">Get In Touch</span>
           <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">NEED HELP WITH FITTING OR PRESCRIPTION?</h2>
-          <p className="text-xs font-medium leading-relaxed text-brand-muted sm:text-sm">Questions about prescription lens fitting, Home Try-On or delivery? Send us a line and our optical specialists will assist you right away.</p>
+          <p className="text-xs font-medium leading-relaxed text-brand-muted sm:text-sm">Questions about prescription lens fitting or delivery? Send us a line and our optical specialists will assist you right away.</p>
           <div className="space-y-3 pt-2 font-mono text-xs">
             <div className="flex items-center gap-3"><span className="grid size-8 place-items-center rounded-full bg-brand-gray"><Mail className="size-4" /></span>{SITE.email}</div>
             <div className="flex items-center gap-3"><span className="grid size-8 place-items-center rounded-full bg-brand-gray"><MapPin className="size-4" /></span>{SITE.address}</div>

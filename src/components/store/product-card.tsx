@@ -2,21 +2,19 @@
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
 import { useState } from "react";
-import { Eye, Glasses, Heart } from "lucide-react";
+import { Eye, Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { taka } from "@/lib/format";
 import { img } from "@/lib/img";
 import type { ProductCardData } from "@/lib/catalog";
-import { addToBag, toggleTray, toggleWish } from "@/lib/store-actions";
+import { addToBag, toggleWish } from "@/lib/store-actions";
 import { useUI } from "@/stores/ui";
 import { useWishlist } from "@/stores/wishlist";
-import { useTray } from "@/stores/tray";
 
 export function ProductCard({ p }: { p: ProductCardData }) {
   const [vi, setVi] = useState(0);
   const set = useUI((s) => s.set);
   const liked = useWishlist((s) => s.items.some((i) => i.id === p.id));
-  const inTray = useTray((s) => s.items.some((i) => i.id === p.id));
   const v = p.variants[vi] ?? p.variants[0];
   const low = p.inStock && p.stockQty <= 5;
 
@@ -57,12 +55,6 @@ export function ProductCard({ p }: { p: ProductCardData }) {
         </div>
         <div className="flex items-center gap-2 font-mono">
           <span className="text-sm font-extrabold">{taka(p.price)}</span>
-          {p.isHomeTryOn && (
-            <button onClick={() => toggleTray(p)} title="Home Try-On" aria-label="Toggle Home Try-On"
-              className={cn("rounded-full border p-2 transition", inTray ? "border-accent-blue bg-accent-blue text-white" : "border-brand-border bg-white text-brand-muted hover:border-brand-dark hover:text-brand-dark")}>
-              <Glasses className="size-4" />
-            </button>
-          )}
           <button onClick={() => set({ quickView: p })} aria-label="Quick view"
             className="rounded-full border border-brand-border bg-white p-2 text-brand-muted transition hover:border-brand-dark hover:text-brand-dark"><Eye className="size-4" /></button>
           <button onClick={() => addToBag(p, vi)} disabled={!p.inStock}

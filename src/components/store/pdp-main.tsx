@@ -1,14 +1,12 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import { useState } from "react";
-import { CheckCircle2, Feather, Heart, ShieldCheck, Truck } from "lucide-react";
+import { Feather, Heart, ShieldCheck, Truck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { taka } from "@/lib/format";
 import { img } from "@/lib/img";
 import type { ProductDetail } from "@/lib/catalog";
-import { SITE } from "@/lib/config";
-import { addToBag, toggleTray, toggleWish } from "@/lib/store-actions";
-import { useTray } from "@/stores/tray";
+import { addToBag, toggleWish } from "@/lib/store-actions";
 import { useUI } from "@/stores/ui";
 import { useWishlist } from "@/stores/wishlist";
 
@@ -17,17 +15,11 @@ export function PdpMain({ p, children }: { p: ProductDetail; children: React.Rea
   const [gi, setGi] = useState(0);
   const set = useUI((s) => s.set);
   const liked = useWishlist((s) => s.items.some((i) => i.id === p.id));
-  const inTray = useTray((s) => s.items.some((i) => i.id === p.id));
 
   const v = p.variants[ci] ?? p.variants[0];
   const gallery = Array.from(new Set([v?.imageUrl, ...p.images].filter(Boolean))) as string[];
   const main = gallery[Math.min(gi, gallery.length - 1)];
   const save = p.originalPrice && p.originalPrice > p.price ? p.originalPrice - p.price : 0;
-
-  function tryOn() {
-    toggleTray(p);
-    if (useTray.getState().items.some((i) => i.id === p.id)) set({ trayOpen: true });
-  }
 
   return (
     <div className="grid gap-12 lg:grid-cols-12">
@@ -94,20 +86,11 @@ export function PdpMain({ p, children }: { p: ProductDetail; children: React.Rea
           </div>
         </div>
 
-        <div className="space-y-3 border-b border-brand-border pb-6">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <button disabled={!p.inStock} onClick={() => { addToBag(p, ci); set({ cartOpen: true }); }}
-              className="rounded-2xl bg-brand-dark py-4 text-sm font-bold text-white transition hover:bg-black disabled:opacity-50">
-              {p.inStock ? `Buy Frame Now (${taka(p.price)})` : "Sold Out"}
-            </button>
-            <button disabled={!p.isHomeTryOn} onClick={tryOn}
-              className="rounded-2xl bg-accent-neon py-4 text-sm font-bold text-white transition hover:bg-indigo-700 disabled:opacity-50">
-              {!p.isHomeTryOn ? "Try-On Unavailable" : inTray ? "In Try-On Tray ✓ Review" : `Home Try-On (Pay ${taka(SITE.tryOnFee)} Delivery Only)`}
-            </button>
-          </div>
-          <p className="flex items-center justify-center gap-1.5 text-[11px] text-brand-muted">
-            <CheckCircle2 className="size-3.5 text-emerald-500" /> Home Try-On allows you to try up to {SITE.tryOnMax} frames at home before buying.
-          </p>
+        <div className="border-b border-brand-border pb-6">
+          <button disabled={!p.inStock} onClick={() => { addToBag(p, ci); set({ cartOpen: true }); }}
+            className="w-full rounded-2xl bg-brand-dark py-4 text-sm font-bold text-white transition hover:bg-black disabled:opacity-50">
+            {p.inStock ? `Buy Frame Now (${taka(p.price)})` : "Sold Out"}
+          </button>
         </div>
 
         {children}

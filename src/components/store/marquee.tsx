@@ -4,7 +4,6 @@ import { taka } from "@/lib/format";
 export function Marquee() {
   const items = [
     ["⚡ FREE DELIVERY ON ORDERS " + taka(SITE.freeShippingThreshold) + "+", "text-accent-neon"],
-    [`HOME TRY-ON: UP TO ${SITE.tryOnMax} FRAMES, PAY ONLY ${taka(SITE.tryOnFee)} DELIVERY`, "text-accent-blue"],
     ["100% UV400 OPTICAL GRADE PROTECTION", "text-accent-pink"],
     ["30-DAY MONEY-BACK GUARANTEE", "text-accent-lime"],
   ] as const;

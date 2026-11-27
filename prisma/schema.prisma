@@ -34,11 +34,6 @@ enum LensPower {
   PROGRESSIVE
 }
 
-enum OrderType {
-  PURCHASE
-  HOME_TRY_ON
-}
-
 enum OrderStatus {
   PENDING
   CONFIRMED
@@ -85,7 +80,6 @@ model Product {
   isPremium    Boolean @default(false)
   isFeatured   Boolean @default(false) // Spotlight drop
   isLimitedDrop Boolean @default(false)
-  isHomeTryOn  Boolean @default(true)
   inStock      Boolean @default(true)
   isPublished  Boolean @default(true)
 
@@ -164,7 +158,6 @@ model LensOption {
 model Order {
   id          String      @id @default(cuid())
   orderNo     String      @unique // e.g. OPX-260001
-  type        OrderType
   status      OrderStatus @default(PENDING)
   email       String
   whatsapp    String

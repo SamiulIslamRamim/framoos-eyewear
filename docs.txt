@@ -7,7 +7,7 @@ src/
   components/store/   # Navbar, Footer, ProductCard, CartDrawer, TryOnModal
   components/admin/
   lib/                # prisma.ts, auth.ts, imagekit.ts, format.ts, fit.ts, validators/
-  stores/             # zustand: cart, wishlist, try-on tray (persisted in localStorage)
+  stores/             # zustand: cart, wishlist (persisted in localStorage)
   generated/prisma/   # git-ignored
 
 
@@ -15,4 +15,4 @@ src/
 The /track and /pages/* links return 404 until Modules 6 and 7. That's expected.
 
 
-The tray icon in the navbar already updates its count badge. The tray modal itself ships in Module 5. The /checkout page ships in Module 6.
+The /checkout page ships in Module 6.

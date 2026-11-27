@@ -12,7 +12,7 @@ export const productSchema = z.object({
   stockQty: z.coerce.number().int().min(0).default(0),
   flags: z.object({
     isNew: z.boolean(), isBestSeller: z.boolean(), isPremium: z.boolean(), isFeatured: z.boolean(),
-    isLimitedDrop: z.boolean(), isHomeTryOn: z.boolean(), inStock: z.boolean(), isPublished: z.boolean(),
+    isLimitedDrop: z.boolean(), inStock: z.boolean(), isPublished: z.boolean(),
   }),
   variants: z
     .array(z.object({

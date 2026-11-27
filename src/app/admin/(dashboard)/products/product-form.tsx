@@ -17,7 +17,7 @@ import { taka } from "@/lib/format";
 
 const EMPTY: ProductInput = {
   title: "", brand: "", sku: "", price: 0, originalPrice: null, description: "", stockQty: 10,
-  flags: { isNew: true, isBestSeller: false, isPremium: false, isFeatured: false, isLimitedDrop: false, isHomeTryOn: true, inStock: true, isPublished: true },
+  flags: { isNew: true, isBestSeller: false, isPremium: false, isFeatured: false, isLimitedDrop: false, inStock: true, isPublished: true },
   variants: [{ colorName: "Matte Obsidian", hex: "#000000", imageUrl: "", imageFileId: null }],
   images: [],
   measurements: { lensWidth: 54, lensHeight: 40, bridge: 20, temple: 147, frameWidth: 143 },
@@ -26,7 +26,7 @@ const EMPTY: ProductInput = {
 
 const FLAGS = [
   ["isNew", "New Arrival"], ["isBestSeller", "Best Seller"], ["isPremium", "Premium Series"],
-  ["isFeatured", "Featured Drop"], ["isLimitedDrop", "Limited Drop"], ["isHomeTryOn", "Home Try-On"],
+  ["isFeatured", "Featured Drop"], ["isLimitedDrop", "Limited Drop"],
   ["inStock", "In Stock"], ["isPublished", "Published"],
 ] as const;
 

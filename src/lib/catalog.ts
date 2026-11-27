@@ -11,7 +11,7 @@ export type ProductCardData = {
   price: number; originalPrice: number | null; stockQty: number; inStock: boolean;
   badges: string[]; stamp: string; fit: string; material: string; lensCoating: string;
   weight: string; faceMatch: string; lensWidth: number; bridge: number; temple: number;
-  rating: number; ratingCount: number; isHomeTryOn: boolean;
+  rating: number; ratingCount: number;
   variants: { colorName: string; hex: string; imageUrl: string }[];
 };
 
@@ -26,7 +26,7 @@ export function toCard(p: Row): ProductCardData {
     badges: badges.slice(0, 3), stamp: p.stamp, fit: p.fit,
     material: p.materialNote || p.frameMaterial.replace("_", " "), lensCoating: p.lensCoating,
     weight: p.weight, faceMatch: p.faceMatch, lensWidth: p.lensWidth, bridge: p.bridge, temple: p.temple,
-    rating: p.ratingAvg, ratingCount: p.ratingCount, isHomeTryOn: p.isHomeTryOn,
+    rating: p.ratingAvg, ratingCount: p.ratingCount,
     variants: p.variants.map((v) => ({ colorName: v.colorName, hex: v.hex, imageUrl: v.imageUrl })),
   };
 }
