@@ -1,5 +1,5 @@
 "use client";
-/* eslint-disable @next/next/no-img-element */
+import Image from "next/image";
 import { useState } from "react";
 import { ArrowRight, Eye, Flame } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -73,8 +73,11 @@ export function Spotlight({ products }: { products: ProductCardData[] }) {
               <span className="font-bold text-brand-dark">FEATURED MODEL: {p.stamp}</span>
               <span className="font-bold text-accent-neon">{p.ratingCount > 0 ? `★ ${p.rating.toFixed(1)}/5 (${p.ratingCount} REVIEWS)` : "★ NEW DROP"}</span>
             </div>
-            <div className="flex h-64 items-center justify-center overflow-hidden rounded-2xl border border-brand-border bg-white p-6 sm:h-80">
-              <img src={img(v.imageUrl, 1000)} alt={p.title} className="size-full object-contain drop-shadow-md transition duration-500 hover:scale-110" />
+            <div className="flex h-64 items-center justify-center overflow-hidden rounded-2xl border border-brand-border bg-white sm:h-80">
+              {v.imageUrl && (
+                <Image src={img(v.imageUrl, 1000)} alt={p.title} fill unoptimized sizes="(max-width: 1024px) 100vw, 50vw"
+                  className="object-contain p-6 drop-shadow-md transition duration-500 hover:scale-110" />
+              )}
             </div>
             <div className="mt-6 grid grid-cols-3 gap-2 border-t border-brand-border pt-4 text-center font-mono text-xs">
               {[["Lens Width", `${p.lensWidth} mm`], ["Bridge Size", `${p.bridge} mm`], ["Weight", p.weight || "—"]].map(([k, val], n) => (
@@ -89,12 +92,15 @@ export function Spotlight({ products }: { products: ProductCardData[] }) {
             <div className="mt-4 flex items-center justify-between gap-2 overflow-x-auto rounded-2xl border border-brand-border bg-white p-3 font-mono shadow-md">
               <span className="whitespace-nowrap px-2 text-[10px] font-bold uppercase tracking-wider text-brand-muted">Alternate Highlights:</span>
               <div className="flex gap-2">
-                {products.map((x, j) => (
-                  <button key={x.id} onClick={() => { setI(j); setC(0); }} aria-label={x.title}
-                    className={cn("size-12 rounded-xl border bg-brand-offwhite p-1 transition hover:border-brand-dark", j === i ? "border-brand-dark" : "border-brand-border")}>
-                    <img src={img(x.variants[0]?.imageUrl, 200)} alt="" className="size-full object-contain" />
-                  </button>
-                ))}
+                {products.map((x, j) => {
+                  const thumb = x.variants[0]?.imageUrl;
+                  return (
+                    <button key={x.id} onClick={() => { setI(j); setC(0); }} aria-label={x.title}
+                      className={cn("relative size-12 rounded-xl border bg-brand-offwhite p-1 transition hover:border-brand-dark", j === i ? "border-brand-dark" : "border-brand-border")}>
+                      {thumb && <Image src={img(thumb, 200)} alt="" fill unoptimized sizes="48px" className="object-contain p-1" />}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           )}
