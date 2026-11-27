@@ -1,0 +1,244 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Gender {
+  UNISEX
+  MEN
+  WOMEN
+}
+
+enum FrameMaterial {
+  TITANIUM
+  O_MATTER
+  ACETATE
+  STAINLESS_STEEL
+}
+
+enum LensType {
+  WHITE
+  BLUECUT
+  PHOTOCHROMIC
+  PHOTO_BLUECUT
+}
+
+enum LensPower {
+  ZERO
+  SINGLE_VISION
+  BIFOCAL
+  PROGRESSIVE
+}
+
+enum OrderType {
+  PURCHASE
+  HOME_TRY_ON
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+model AdminUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  @@map("admin_users")
+}
+
+model Brand {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  slug     String    @unique
+  products Product[]
+
+  @@map("brands")
+}
+
+model Product {
+  id            String  @id @default(cuid())
+  slug          String  @unique
+  title         String
+  sku           String  @unique
+  brandId       String
+  brand         Brand   @relation(fields: [brandId], references: [id])
+  description   String  @default("")
+  price         Int // BDT, whole taka
+  originalPrice Int?
+  currency      String  @default("BDT")
+  stockQty      Int     @default(0)
+
+  // status switches (admin Section 2)
+  isNew        Boolean @default(false)
+  isBestSeller Boolean @default(false)
+  isPremium    Boolean @default(false)
+  isFeatured   Boolean @default(false) // Spotlight drop
+  isLimitedDrop Boolean @default(false)
+  isHomeTryOn  Boolean @default(true)
+  inStock      Boolean @default(true)
+  isPublished  Boolean @default(true)
+
+  // measurements (admin Section 4) — mm
+  lensWidth  Int
+  lensHeight Int
+  bridge     Int
+  temple     Int
+  frameWidth Int
+  fit        String // SMALL FIT | MEDIUM FIT | LARGE FIT (derived on save)
+  stamp      String // e.g. 54-20-147 (derived on save)
+
+  // materials
+  frameMaterial FrameMaterial
+  materialNote  String        @default("") // "Italian Acetate & Titanium"
+  lensCoating   String        @default("")
+  hinge         String        @default("")
+  weight        String        @default("")
+  gender        Gender        @default(UNISEX)
+  faceMatch     String        @default("")
+
+  ratingAvg   Float @default(0)
+  ratingCount Int   @default(0)
+
+  variants Variant[]
+  images   ProductImage[]
+  orderItems OrderItem[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([brandId])
+  @@index([isNew])
+  @@index([isBestSeller])
+  @@index([isFeatured])
+  @@index([price])
+  @@map("products")
+}
+
+model Variant {
+  id          String  @id @default(cuid())
+  productId   String
+  product     Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  colorName   String
+  hex         String
+  imageUrl    String
+  imageFileId String? // ImageKit fileId, needed for deletion
+  position    Int     @default(0)
+
+  @@index([productId])
+  @@map("variants")
+}
+
+model ProductImage {
+  id        String  @id @default(cuid())
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  fileId    String?
+  position  Int     @default(0)
+
+  @@index([productId])
+  @@map("product_images")
+}
+
+model LensOption {
+  id    String    @id @default(cuid())
+  type  LensType
+  power LensPower
+  price Int // BDT added on top of frame
+
+  @@unique([type, power])
+  @@map("lens_options")
+}
+
+model Order {
+  id          String      @id @default(cuid())
+  orderNo     String      @unique // e.g. OPX-260001
+  type        OrderType
+  status      OrderStatus @default(PENDING)
+  email       String
+  whatsapp    String
+  address     String
+  area        String      @default("")
+  note        String      @default("")
+  subtotal    Int         @default(0)
+  deliveryFee Int         @default(0)
+  total       Int         @default(0)
+  items       OrderItem[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  @@index([status])
+  @@index([createdAt])
+  @@map("orders")
+}
+
+model OrderItem {
+  id           String     @id @default(cuid())
+  orderId      String
+  order        Order      @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId    String
+  product      Product    @relation(fields: [productId], references: [id])
+  titleSnap    String
+  colorName    String     @default("")
+  priceSnap    Int
+  qty          Int        @default(1)
+  lensType     LensType?
+  lensPower    LensPower?
+  lensPrice    Int        @default(0)
+  prescription Prescription?
+
+  @@index([orderId])
+  @@map("order_items")
+}
+
+model Prescription {
+  id          String     @id @default(cuid())
+  orderItemId String?    @unique
+  orderItem   OrderItem? @relation(fields: [orderItemId], references: [id], onDelete: SetNull)
+  name        String
+  contact     String // whatsapp / email
+  cardUrl     String? // uploaded prescription card photo (ImageKit)
+  cardFileId  String?
+  rightSph    String?
+  rightCyl    String?
+  rightAxis   String?
+  leftSph     String?
+  leftCyl     String?
+  leftAxis    String?
+  pd          String?
+  handled     Boolean    @default(false)
+  createdAt   DateTime   @default(now())
+
+  @@map("prescriptions")
+}
+
+model ContactMessage {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  topic     String   @default("")
+  message   String
+  handled   Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@map("contact_messages")
+}
+
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+
+  @@map("subscribers")
+}
