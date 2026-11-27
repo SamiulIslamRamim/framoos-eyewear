@@ -1,0 +1,251 @@
+"use client";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+import { Plus, Trash2, Upload } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import type { ProductInput } from "@/lib/validators/product";
+import { frameFit, templeStamp } from "@/lib/fit";
+import { toPayload } from "@/lib/product-mappers";
+import { uploadToImageKit } from "@/lib/upload-client";
+import { taka } from "@/lib/format";
+
+const EMPTY: ProductInput = {
+  title: "", brand: "", sku: "", price: 0, originalPrice: null, description: "", stockQty: 10,
+  flags: { isNew: true, isBestSeller: false, isPremium: false, isFeatured: false, isLimitedDrop: false, isHomeTryOn: true, inStock: true, isPublished: true },
+  variants: [{ colorName: "Matte Obsidian", hex: "#000000", imageUrl: "", imageFileId: null }],
+  images: [],
+  measurements: { lensWidth: 54, lensHeight: 40, bridge: 20, temple: 147, frameWidth: 143 },
+  materials: { frameMaterial: "ACETATE", note: "", lensCoating: "", hinge: "", weight: "", gender: "UNISEX", faceMatch: "" },
+};
+
+const FLAGS = [
+  ["isNew", "New Arrival"], ["isBestSeller", "Best Seller"], ["isPremium", "Premium Series"],
+  ["isFeatured", "Featured Drop"], ["isLimitedDrop", "Limited Drop"], ["isHomeTryOn", "Home Try-On"],
+  ["inStock", "In Stock"], ["isPublished", "Published"],
+] as const;
+
+const MEASURES = [
+  ["lensWidth", "Lens Width"], ["lensHeight", "Lens Height"], ["bridge", "Bridge Width"],
+  ["temple", "Arm / Temple"], ["frameWidth", "Total Frame"],
+] as const;
+
+const field = "border-dark-border bg-dark-surface";
+
+function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-4 rounded-xl border border-dark-border bg-dark-card p-5">
+      <h2 className="flex items-center gap-2 text-sm font-bold">
+        <span className="grid size-6 place-items-center rounded bg-neon font-mono text-xs text-black">{n}</span>{title}
+      </h2>
+      {children}
+    </section>
+  );
+}
+
+export function ProductForm({ brands, initial, id }: { brands: string[]; initial?: ProductInput; id?: string }) {
+  const router = useRouter();
+  const [f, setF] = useState<ProductInput>(initial ?? EMPTY);
+  const [preview, setPreview] = useState(0);
+  const [busy, setBusy] = useState(false);
+
+  const set = <K extends keyof ProductInput>(k: K, v: ProductInput[K]) => setF((s) => ({ ...s, [k]: v }));
+  const setM = (k: keyof ProductInput["measurements"], v: number) => setF((s) => ({ ...s, measurements: { ...s.measurements, [k]: v } }));
+  const setX = <K extends keyof ProductInput["materials"]>(k: K, v: ProductInput["materials"][K]) => setF((s) => ({ ...s, materials: { ...s.materials, [k]: v } }));
+  const setFlag = (k: keyof ProductInput["flags"], v: boolean) => setF((s) => ({ ...s, flags: { ...s.flags, [k]: v } }));
+  const setVariant = (i: number, patch: Partial<ProductInput["variants"][number]>) =>
+    setF((s) => ({ ...s, variants: s.variants.map((v, j) => (j === i ? { ...v, ...patch } : v)) }));
+
+  async function withBusy<T>(fn: () => Promise<T>) {
+    setBusy(true);
+    try { return await fn(); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
+  }
+  const uploadVariant = (i: number, file?: File) => file && withBusy(async () => {
+    const { url, fileId } = await uploadToImageKit(file);
+    setVariant(i, { imageUrl: url, imageFileId: fileId });
+  });
+  const uploadGallery = (files: FileList | null) => files && withBusy(async () => {
+    const added: ProductInput["images"] = [];
+    for (const file of Array.from(files)) added.push(await uploadToImageKit(file));
+    setF((s) => ({ ...s, images: [...s.images, ...added].slice(0, 10) }));
+  });
+
+  async function save() {
+    if (!f.title.trim()) return toast.warning("Please enter a product name.");
+    if (!f.brand) return toast.warning("Please choose a brand.");
+    setBusy(true);
+    const res = await fetch(id ? `/api/admin/products/${id}` : "/api/admin/products", {
+      method: id ? "PUT" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(f),
+    });
+    setBusy(false);
+    if (!res.ok) {
+      const j = await res.json().catch(() => null);
+      const first = j?.issues && Object.entries(j.issues.fieldErrors ?? {})[0];
+      return toast.error(first ? `${first[0]}: ${(first[1] as string[])[0]}` : j?.error ?? "Save failed");
+    }
+    toast.success(`"${f.title}" saved`);
+    router.push("/admin");
+    router.refresh();
+  }
+
+  const m = f.measurements;
+  const cur = f.variants[preview] ?? f.variants[0];
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-12">
+      <div className="space-y-6 lg:col-span-8">
+        <Section n={1} title="General Product Details">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5"><Label>Product Title / Model Name</Label>
+              <Input className={field} value={f.title} onChange={(e) => set("title", e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>Brand Name</Label>
+              <Select value={f.brand} onValueChange={(v) => set("brand", v)}>
+                <SelectTrigger className={field}><SelectValue placeholder="Select brand" /></SelectTrigger>
+                <SelectContent>{brands.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent>
+              </Select></div>
+            <div className="space-y-1.5"><Label>Model Code / SKU</Label>
+              <Input className={`${field} font-mono`} value={f.sku} onChange={(e) => set("sku", e.target.value.toUpperCase())} /></div>
+            <div className="space-y-1.5"><Label>Stock Quantity</Label>
+              <Input className={field} type="number" min={0} value={f.stockQty} onChange={(e) => set("stockQty", Number(e.target.value))} /></div>
+            <div className="space-y-1.5"><Label>Retail Price (৳)</Label>
+              <Input className={field} type="number" min={0} value={f.price} onChange={(e) => set("price", Number(e.target.value))} /></div>
+            <div className="space-y-1.5"><Label>Original / Strike Price (৳)</Label>
+              <Input className={field} type="number" min={0} value={f.originalPrice ?? ""} onChange={(e) => set("originalPrice", e.target.value ? Number(e.target.value) : null)} /></div>
+          </div>
+          <div className="space-y-1.5"><Label>Product Description</Label>
+            <Textarea rows={3} className={field} value={f.description} onChange={(e) => set("description", e.target.value)} /></div>
+        </Section>
+
+        <Section n={2} title="Status Badges">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {FLAGS.map(([k, label]) => (
+              <label key={k} className="flex items-center justify-between rounded-lg border border-dark-border bg-dark-surface px-4 py-3 text-sm">
+                {label}<Switch checked={f.flags[k]} onCheckedChange={(v) => setFlag(k, v)} />
+              </label>
+            ))}
+          </div>
+        </Section>
+
+        <Section n={3} title="Color Variants">
+          {f.variants.map((v, i) => (
+            <div key={i} className={`flex flex-wrap items-center gap-3 rounded-lg border p-3 ${i === preview ? "border-neon" : "border-dark-border"}`}>
+              <input type="color" value={v.hex} onChange={(e) => setVariant(i, { hex: e.target.value })}
+                onClick={() => setPreview(i)} className="size-10 cursor-pointer rounded border-0 bg-transparent" aria-label="Pick color" />
+              <Input className={`${field} w-44`} placeholder="Color name" value={v.colorName}
+                onFocus={() => setPreview(i)} onChange={(e) => setVariant(i, { colorName: e.target.value })} />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {v.imageUrl ? <img src={v.imageUrl} alt="" className="size-10 rounded object-cover" /> : <div className="size-10 rounded bg-dark-surface" />}
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-dark-border px-3 py-2 text-xs font-bold hover:bg-dark-hover">
+                <Upload className="size-3.5" /> Upload
+                <input type="file" accept="image/*" hidden onChange={(e) => uploadVariant(i, e.target.files?.[0])} />
+              </label>
+              <Button type="button" size="icon" variant="ghost" className="ml-auto text-red-400" disabled={f.variants.length === 1}
+                onClick={() => { set("variants", f.variants.filter((_, j) => j !== i)); setPreview(0); }}><Trash2 className="size-4" /></Button>
+            </div>
+          ))}
+          <Button type="button" variant="outline" size="sm" className="border-dark-border bg-transparent"
+            onClick={() => set("variants", [...f.variants, { colorName: "", hex: "#222222", imageUrl: "", imageFileId: null }])}>
+            <Plus className="size-4" /> Add Color
+          </Button>
+
+          <div className="border-t border-dark-border pt-4">
+            <Label>Gallery Images (multi-angle, max 10)</Label>
+            <div className="mt-2 flex flex-wrap gap-3">
+              {f.images.map((im, i) => (
+                <div key={im.url} className="group relative">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={im.url} alt="" className="size-20 rounded-lg object-cover" />
+                  <button type="button" onClick={() => set("images", f.images.filter((_, j) => j !== i))}
+                    className="absolute -right-1.5 -top-1.5 hidden rounded-full bg-red-500 p-1 group-hover:block"><Trash2 className="size-3" /></button>
+                </div>
+              ))}
+              <label className="grid size-20 cursor-pointer place-items-center rounded-lg border border-dashed border-dark-border text-muted-foreground hover:border-neon">
+                <Plus /><input type="file" accept="image/*" multiple hidden onChange={(e) => uploadGallery(e.target.files)} />
+              </label>
+            </div>
+          </div>
+        </Section>
+
+        <Section n={4} title="Frame Measurements & Ergonomics">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+            {MEASURES.map(([k, label]) => (
+              <div key={k} className="space-y-1.5"><Label className="text-xs">{label} (mm)</Label>
+                <Input className={`${field} font-mono`} type="number" value={m[k]} onChange={(e) => setM(k, Number(e.target.value))} /></div>
+            ))}
+          </div>
+          <div className="flex items-center gap-3 font-mono text-sm">
+            <span className="rounded bg-black px-3 py-1.5 text-neon">{templeStamp(m.lensWidth, m.bridge, m.temple)}</span>
+            <span className="rounded border border-neon/40 px-3 py-1.5 text-xs text-neon">FIT: {frameFit(m.frameWidth)}</span>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5"><Label>Frame Material (filter group)</Label>
+              <Select value={f.materials.frameMaterial} onValueChange={(v) => setX("frameMaterial", v as ProductInput["materials"]["frameMaterial"])}>
+                <SelectTrigger className={field}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {["TITANIUM", "O_MATTER", "ACETATE", "STAINLESS_STEEL"].map((x) => <SelectItem key={x} value={x}>{x.replace("_", " ")}</SelectItem>)}
+                </SelectContent>
+              </Select></div>
+            <div className="space-y-1.5"><Label>Material description</Label>
+              <Input className={field} placeholder="Italian Acetate & Titanium" value={f.materials.note} onChange={(e) => setX("note", e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>Lens Coating</Label>
+              <Input className={field} placeholder="Anti-Blue Light & UV400" value={f.materials.lensCoating} onChange={(e) => setX("lensCoating", e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>Hinge</Label>
+              <Input className={field} placeholder="Spring Hinge" value={f.materials.hinge} onChange={(e) => setX("hinge", e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>Weight</Label>
+              <Input className={field} placeholder="18g" value={f.materials.weight} onChange={(e) => setX("weight", e.target.value)} /></div>
+            <div className="space-y-1.5"><Label>Gender</Label>
+              <Select value={f.materials.gender} onValueChange={(v) => setX("gender", v as ProductInput["materials"]["gender"])}>
+                <SelectTrigger className={field}><SelectValue /></SelectTrigger>
+                <SelectContent>{["UNISEX", "MEN", "WOMEN"].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
+              </Select></div>
+          </div>
+        </Section>
+
+        <div className="flex gap-3">
+          <Button onClick={save} disabled={busy} className="font-bold">{busy ? "Working…" : id ? "UPDATE PRODUCT" : "SAVE PRODUCT"}</Button>
+          <Button variant="outline" className="border-dark-border bg-transparent" onClick={() => router.push("/admin")}>Cancel</Button>
+        </div>
+      </div>
+
+      <aside className="space-y-6 lg:col-span-4">
+        <div className="sticky top-6 space-y-6">
+          <div className="overflow-hidden rounded-2xl bg-white text-brand-dark">
+            <div className="relative aspect-[4/3] bg-brand-gray">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {cur?.imageUrl && <img src={cur.imageUrl} alt="" className="size-full object-cover" />}
+              <div className="absolute left-3 top-3 flex gap-1.5 text-[10px] font-bold">
+                {f.flags.isNew && <span className="rounded bg-brand-dark px-2 py-1 text-white">NEW</span>}
+                {f.flags.isBestSeller && <span className="rounded bg-accent-neon px-2 py-1 text-white">BESTSELLER</span>}
+                {f.flags.isPremium && <span className="rounded bg-accent-pink px-2 py-1 text-white">PREMIUM</span>}
+              </div>
+            </div>
+            <div className="space-y-2 p-4">
+              <p className="text-xs text-brand-muted">{f.brand || "Brand"}</p>
+              <h3 className="font-bold">{f.title || "OPTIX Frame"}</h3>
+              <p className="font-mono text-xs text-brand-muted">{templeStamp(m.lensWidth, m.bridge, m.temple)} · {frameFit(m.frameWidth)}</p>
+              <div className="flex items-baseline gap-2">
+                <span className="text-lg font-extrabold">{taka(f.price)}</span>
+                {f.originalPrice ? <span className="text-sm text-brand-muted line-through">{taka(f.originalPrice)}</span> : null}
+              </div>
+              <div className="flex gap-1.5">
+                {f.variants.map((v, i) => (
+                  <button key={i} type="button" onClick={() => setPreview(i)} aria-label={v.colorName}
+                    className={`size-5 rounded-full border ${i === preview ? "ring-2 ring-accent-neon ring-offset-1" : ""}`} style={{ background: v.hex }} />
+                ))}
+              </div>
+            </div>
+          </div>
+          <div className="rounded-xl border border-dark-border bg-black p-4">
+            <p className="mb-2 font-mono text-[10px] tracking-widest text-muted-foreground">OUTPUT PAYLOAD</p>
+            <pre className="max-h-72 overflow-auto font-mono text-[11px] leading-relaxed text-neon">{JSON.stringify(toPayload(f), null, 2)}</pre>
+          </div>
+        </div>
+      </aside>
+    </div>
+  );
+}
