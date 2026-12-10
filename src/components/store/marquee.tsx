@@ -3,18 +3,28 @@ import { taka } from "@/lib/format";
 
 export function Marquee() {
   const items = [
-    ["⚡ FREE DELIVERY ON ORDERS " + taka(SITE.freeShippingThreshold) + "+", "text-accent-neon"],
-    ["100% UV400 OPTICAL GRADE PROTECTION", "text-accent-pink"],
-    ["30-DAY MONEY-BACK GUARANTEE", "text-accent-lime"],
+    ["⚡ PREMIUM HARD BOX ", "text-accent-neon"],
+    ["TESTING KIT WHEN YOU PURCHASE LENS", "text-accent-pink"],
+    ["FREE GLASS CLEANER", "text-accent-lime"],
   ] as const;
+
   const row = (
-    <div className="flex w-1/2 items-center justify-around gap-8 font-bold uppercase tracking-wider">
-      {items.map(([t, c]) => (<span key={t} className="contents"><span>{t}</span><span className={c}>•</span></span>))}
+    <div className="flex shrink-0 items-center gap-8 pr-8 font-bold uppercase tracking-wider">
+      {items.map(([t, c]) => (
+        <span key={t} className="inline-flex shrink-0 items-center gap-8">
+          <span>{t}</span>
+          <span className={c}>•</span>
+        </span>
+      ))}
     </div>
   );
+
   return (
-    <div className="overflow-hidden bg-brand-dark px-4 py-2.5 font-mono text-[11px] text-white">
-      <div className="flex w-[200%] animate-marquee whitespace-nowrap">{row}{row}</div>
+    <div className="overflow-hidden bg-brand-dark py-2.5 font-mono text-[11px] text-white">
+      <div className="flex w-max animate-marquee whitespace-nowrap">
+        {row}
+        {row}
+      </div>
     </div>
   );
 }

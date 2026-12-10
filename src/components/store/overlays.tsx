@@ -52,7 +52,11 @@ function SearchModal() {
           {shown.map((p) => (
             <Link key={p.id} href={`/product/${p.slug}`} onClick={close}
               className="flex items-center gap-3 rounded-2xl border border-brand-border p-2 hover:border-brand-dark">
-              <img src={img(p.variants[0]?.imageUrl, 120)} alt="" className="size-12 rounded-xl bg-brand-offwhite object-contain" />
+              {p.variants[0]?.imageUrl ? (
+                <img src={img(p.variants[0]?.imageUrl, 120)} alt="" className="size-12 rounded-xl bg-brand-offwhite object-contain" />
+              ) : (
+                <div className="size-12 rounded-xl bg-brand-offwhite" aria-hidden="true" />
+              )}
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{p.title}</p><p className="text-[11px] text-brand-muted">{p.brand}</p></div>
               <span className="text-sm font-bold">{taka(p.price)}</span>
             </Link>
@@ -84,7 +88,9 @@ function QuickView() {
             <DialogHeader><DialogTitle className="text-xl font-extrabold">{p.title}</DialogTitle></DialogHeader>
             <p className="-mt-2 font-mono text-xs font-bold uppercase text-brand-muted">{p.brand}</p>
             <div className="rounded-2xl border border-brand-border bg-brand-offwhite p-4">
-              <img src={img(v.imageUrl, 800)} alt={p.title} className="mx-auto h-56 object-contain" />
+              {v.imageUrl ? (
+                <img src={img(v.imageUrl, 800)} alt={p.title} className="mx-auto h-56 object-contain" />
+              ) : null}
             </div>
             <div className="flex gap-2">
               {p.variants.map((x, i) => (
@@ -133,7 +139,11 @@ function WishlistModal() {
           {!items.length && <p className="py-8 text-center text-brand-muted">No saved frames yet.</p>}
           {items.map((i) => (
             <div key={i.id} className="flex items-center gap-3 rounded-2xl border border-brand-border p-2">
-              <img src={img(i.image, 120)} alt="" className="size-14 rounded-xl bg-brand-offwhite object-contain" />
+              {i.image ? (
+                <img src={img(i.image, 120)} alt="" className="size-14 rounded-xl bg-brand-offwhite object-contain" />
+              ) : (
+                <div className="size-14 rounded-xl bg-brand-offwhite" aria-hidden="true" />
+              )}
               <Link href={`/product/${i.slug}`} onClick={() => set({ wishlistOpen: false })} className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold">{i.title}</p><p className="text-brand-muted">{i.brand} · {taka(i.price)}</p>
               </Link>
@@ -171,7 +181,11 @@ function CartDrawer() {
           {!items.length && <p className="py-12 text-center font-mono text-xs text-brand-muted">Your shopping bag is empty.</p>}
           {items.map((i) => (
             <div key={i.key} className="flex gap-3">
-              <img src={img(i.image, 160)} alt="" className="size-20 rounded-2xl border border-brand-border bg-brand-offwhite object-contain" />
+              {i.image ? (
+                <img src={img(i.image, 160)} alt="" className="size-20 rounded-2xl border border-brand-border bg-brand-offwhite object-contain" />
+              ) : (
+                <div className="size-20 rounded-2xl border border-brand-border bg-brand-offwhite" aria-hidden="true" />
+              )}
               <div className="min-w-0 flex-1 font-mono text-xs">
                 <p className="truncate text-sm font-bold">{i.title}</p>
                 <p className="text-brand-muted">{i.colorName}{i.lensType ? ` · ${i.lensType} / ${i.lensPower}` : ""}</p>

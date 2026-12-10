@@ -1,6 +1,6 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Feather, Heart, ShieldCheck, Truck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { taka } from "@/lib/format";
@@ -15,29 +15,69 @@ export function PdpMain({ p, children }: { p: ProductDetail; children: React.Rea
   const [gi, setGi] = useState(0);
   const set = useUI((s) => s.set);
   const liked = useWishlist((s) => s.items.some((i) => i.id === p.id));
+  const trackRef = useRef<HTMLDivElement>(null);
 
   const v = p.variants[ci] ?? p.variants[0];
   const gallery = Array.from(new Set([v?.imageUrl, ...p.images].filter(Boolean))) as string[];
-  const main = gallery[Math.min(gi, gallery.length - 1)];
   const save = p.originalPrice && p.originalPrice > p.price ? p.originalPrice - p.price : 0;
+
+  useEffect(() => {
+    const el = trackRef.current;
+    if (el) el.scrollTo({ left: 0, behavior: "auto" });
+  }, [ci]);
+
+  const onSlide = () => {
+    const el = trackRef.current;
+    if (!el) return;
+    const w = el.clientWidth || 1;
+    const next = Math.round(el.scrollLeft / w);
+    if (next !== gi && next >= 0 && next < gallery.length) setGi(next);
+  };
+
+  const goTo = (i: number) => {
+    setGi(i);
+    const el = trackRef.current;
+    if (!el) return;
+    el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+  };
 
   return (
     <div className="grid gap-12 lg:grid-cols-12">
       {/* Gallery */}
       <div className="space-y-4 lg:col-span-6">
-        <div className="group relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-3xl border border-brand-border bg-brand-offwhite p-8">
-          <span className="absolute left-4 top-4 z-10 rounded-full bg-brand-dark px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-white">
+        <div className="group relative aspect-[4/3] overflow-hidden rounded-3xl border border-brand-border bg-brand-offwhite">
+          <span className="pointer-events-none absolute left-4 top-4 z-10 rounded-full bg-brand-dark px-3 py-1 text-[10px] font-extrabold uppercase tracking-widest text-white">
             {p.inStock ? "In Stock" : "Sold Out"}
           </span>
           <button onClick={() => toggleWish(p)} aria-label="Favorite" className="absolute right-4 top-4 z-10 rounded-full bg-white/80 p-2.5 shadow-sm transition hover:bg-white">
             <Heart className={cn("size-5", liked && "fill-accent-pink text-accent-pink")} />
           </button>
-          {main && <img src={img(main, 1200)} alt={p.title} className="size-full object-contain transition duration-500 group-hover:scale-105" />}
+          <div
+            ref={trackRef}
+            onScroll={onSlide}
+            className="flex size-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {(gallery.length ? gallery : [null]).map((src, i) => (
+              <div key={src ?? "empty"} className="flex size-full min-w-full snap-center items-center justify-center p-8">
+                {src ? (
+                  <img src={img(src, 1200)} alt={p.title} className="max-h-full w-full object-contain transition duration-500 group-hover:scale-105" />
+                ) : null}
+              </div>
+            ))}
+          </div>
+          {gallery.length > 1 && (
+            <div className="absolute inset-x-0 bottom-3 z-10 flex items-center justify-center gap-1.5">
+              {gallery.map((_, i) => (
+                <button key={i} onClick={() => goTo(i)} aria-label={`Image ${i + 1}`}
+                  className={cn("h-1.5 rounded-full transition-all", i === gi ? "w-4 bg-brand-dark" : "w-1.5 bg-brand-dark/25")} />
+              ))}
+            </div>
+          )}
         </div>
         {gallery.length > 1 && (
           <div className="grid grid-cols-5 gap-3">
             {gallery.slice(0, 10).map((u, i) => (
-              <button key={u} onClick={() => setGi(i)}
+              <button key={u} onClick={() => goTo(i)}
                 className={cn("aspect-square overflow-hidden rounded-xl border-2 bg-brand-offwhite p-1 transition", i === gi ? "border-brand-dark" : "border-transparent hover:border-brand-border")}>
                 <img src={img(u, 300)} alt="" className="size-full object-contain" />
               </button>

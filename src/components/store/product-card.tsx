@@ -1,6 +1,7 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Eye, Heart } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -14,13 +15,20 @@ import { useWishlist } from "@/stores/wishlist";
 export function ProductCard({ p }: { p: ProductCardData }) {
   const [vi, setVi] = useState(0);
   const set = useUI((s) => s.set);
+  const router = useRouter();
   const liked = useWishlist((s) => s.items.some((i) => i.id === p.id));
   const v = p.variants[vi] ?? p.variants[0];
   const low = p.inStock && p.stockQty <= 5;
 
   return (
     <div className="card-optix group relative flex flex-col justify-between rounded-3xl border border-brand-border bg-brand-offwhite p-6">
-      <div>
+      <div
+        role="link"
+        tabIndex={0}
+        onClick={() => router.push(`/product/${p.slug}`)}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") router.push(`/product/${p.slug}`); }}
+        className="cursor-pointer"
+      >
         <div className="mb-3 flex items-center justify-between font-mono text-[11px] text-brand-muted">
           <span className="font-bold uppercase tracking-wider text-brand-dark">{p.brand}</span>
           {!p.inStock ? <span className="rounded-md border border-gray-300 bg-gray-100 px-2 py-0.5 text-[10px] font-semibold">Sold out</span>
@@ -28,20 +36,18 @@ export function ProductCard({ p }: { p: ProductCardData }) {
                 <span className="size-1.5 animate-ping rounded-full bg-red-500" /> Only {p.stockQty} left</span>}
         </div>
         <div className="relative flex h-48 items-center justify-center overflow-hidden rounded-2xl border border-brand-border bg-white p-4">
-          <Link href={`/product/${p.slug}`} className="contents">
-            {v?.imageUrl && <img src={img(v.imageUrl, 600)} alt={p.title} loading="lazy"
-              className={cn("max-h-full object-contain transition-transform duration-300 group-hover:scale-105", !p.inStock && "opacity-50")} />}
-          </Link>
+          {v?.imageUrl && <img src={img(v.imageUrl, 600)} alt={p.title} loading="lazy"
+            className={cn("max-h-full object-contain transition-transform duration-300 group-hover:scale-105", !p.inStock && "opacity-50")} />}
           <div className="pointer-events-none absolute left-3 top-3 flex flex-col gap-1 font-mono text-[9px] font-bold uppercase">
             {p.badges.map((b) => <span key={b} className="rounded-md bg-brand-dark/90 px-2 py-0.5 text-white backdrop-blur">{b}</span>)}
           </div>
-          <button onClick={() => toggleWish(p)} aria-label="Favorite"
+          <button onClick={(e) => { e.stopPropagation(); toggleWish(p); }} aria-label="Favorite"
             className="absolute right-3 top-3 rounded-full border border-brand-border bg-white/90 p-2 backdrop-blur transition hover:scale-110">
             <Heart className={cn("size-4", liked && "fill-accent-pink text-accent-pink")} />
           </button>
         </div>
         <div className="mt-4 space-y-1">
-          <Link href={`/product/${p.slug}`}><h3 className="text-base font-extrabold">{p.title}</h3></Link>
+          <h3 className="text-base font-extrabold">{p.title}</h3>
           <p className="font-mono text-xs text-brand-muted">{p.stamp} mm{p.lensCoating ? ` | ${p.lensCoating}` : ""}</p>
         </div>
       </div>

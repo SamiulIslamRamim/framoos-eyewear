@@ -155,24 +155,29 @@ model LensOption {
   @@map("lens_options")
 }
 
+
 model Order {
   id          String      @id @default(cuid())
-  orderNo     String      @unique // e.g. OPX-260001
+  orderNo     String      @unique // OPX-XXXXXX
   status      OrderStatus @default(PENDING)
-  email       String
-  whatsapp    String
+  name        String
+  phone       String // normalized 01XXXXXXXXX
+  email       String?
+  whatsapp    String?
+  zone        String // DHAKA | OUTSIDE
   address     String
   area        String      @default("")
   note        String      @default("")
-  subtotal    Int         @default(0)
-  deliveryFee Int         @default(0)
-  total       Int         @default(0)
+  subtotal    Int
+  deliveryFee Int
+  total       Int
   items       OrderItem[]
   createdAt   DateTime    @default(now())
   updatedAt   DateTime    @updatedAt
 
   @@index([status])
   @@index([createdAt])
+  @@index([phone])
   @@map("orders")
 }
 
