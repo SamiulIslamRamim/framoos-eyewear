@@ -22,7 +22,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="font-bold">{m.name} <span className="font-normal text-muted-foreground">· {fmtDate(m.createdAt)}</span></p>
-                <a href={`mailto:${m.email}?subject=Re: your message to OPTIX°`} className="text-sm text-neon hover:underline">{m.email}</a>
+                <a href={`mailto:${m.email}?subject=Re: your message to FRAMOOS°`} className="text-sm text-neon hover:underline">{m.email}</a>
               </div>
               <HandledToggle url={`/api/admin/messages/${m.id}`} handled={m.handled} />
             </div>

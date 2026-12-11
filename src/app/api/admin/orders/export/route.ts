@@ -16,5 +16,5 @@ export async function GET(req: Request) {
       o.items.map((i) => `${i.titleSnap} (${i.colorName}) x${i.qty}`).join("; "), o.subtotal, o.deliveryFee, o.total,
     ]),
   ]);
-  return csvResponse("optix-orders.csv", csv);
+  return csvResponse("FRAMOOS-orders.csv", csv);
 }

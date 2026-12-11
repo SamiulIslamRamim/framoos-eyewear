@@ -13,7 +13,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <div>
       <header className="flex items-center justify-between border-b border-dark-border bg-dark-surface px-6 py-3">
-        <span className="font-extrabold tracking-tight">OPTIX <span className="text-neon">--</span> Admin</span>
+        <span className="font-extrabold tracking-tight">FRAMOOS <span className="text-neon">--</span> Admin</span>
         <div className="flex items-center gap-4 text-sm">
           <span className="font-mono text-xs text-muted-foreground">{s.email}</span>
           <LogoutButton />

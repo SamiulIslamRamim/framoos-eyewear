@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { CheckoutForm } from "@/components/store/checkout-form";
 
-export const metadata: Metadata = { title: "Checkout — OPTIX°" };
+export const metadata: Metadata = { title: "Checkout — FRAMOOS°" };
 
 export default function CheckoutPage() {
   return (

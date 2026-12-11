@@ -25,4 +25,4 @@ export const useCart = create<S>()(persist((set) => ({
   setQty: (key, qty) => set((s) => ({ items: s.items.map((i) => (i.key === key ? { ...i, qty: clamp(qty) } : i)) })),
   remove: (key) => set((s) => ({ items: s.items.filter((i) => i.key !== key) })),
   clear: () => set({ items: [] }),
-}), { name: "optix-cart", storage: createJSONStorage(() => localStorage), skipHydration: true }));
+}), { name: "FRAMOOS-cart", storage: createJSONStorage(() => localStorage), skipHydration: true }));

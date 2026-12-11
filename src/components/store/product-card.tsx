@@ -21,7 +21,7 @@ export function ProductCard({ p }: { p: ProductCardData }) {
   const low = p.inStock && p.stockQty <= 5;
 
   return (
-    <div className="card-optix group relative flex flex-col justify-between rounded-3xl border border-brand-border bg-brand-offwhite p-6">
+    <div className="card-FRAMOOS group relative flex flex-col justify-between rounded-3xl border border-brand-border bg-brand-offwhite p-6">
       <div
         role="link"
         tabIndex={0}

@@ -5,7 +5,7 @@ import { filtersToQuery, parseFilters } from "@/lib/catalog-url";
 import { ProductCard } from "@/components/store/product-card";
 import { CatalogSidebar, MobileFilters, SortSelect } from "@/components/store/catalog-filters";
 
-export const metadata: Metadata = { title: "All Frames — OPTIX°" };
+export const metadata: Metadata = { title: "All Frames — FRAMOOS°" };
 
 export default async function CatalogPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const f = parseFilters(await searchParams);

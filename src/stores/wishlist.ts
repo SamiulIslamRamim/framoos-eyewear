@@ -12,4 +12,4 @@ export const useWishlist = create<S>()(persist((set, get) => ({
     return !has;
   },
   remove: (id) => set({ items: get().items.filter((i) => i.id !== id) }),
-}), { name: "optix-wishlist", storage: createJSONStorage(() => localStorage), skipHydration: true }));
+}), { name: "FRAMOOS-wishlist", storage: createJSONStorage(() => localStorage), skipHydration: true }));

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { TrackForm } from "@/components/store/track-form";
 
-export const metadata: Metadata = { title: "Track Order — OPTIX°" };
+export const metadata: Metadata = { title: "Track Order — FRAMOOS°" };
 
 export default async function TrackPage({ searchParams }: { searchParams: Promise<{ no?: string }> }) {
   return (

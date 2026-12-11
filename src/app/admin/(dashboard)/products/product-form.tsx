@@ -226,7 +226,7 @@ export function ProductForm({ brands, initial, id }: { brands: string[]; initial
             </div>
             <div className="space-y-2 p-4">
               <p className="text-xs text-brand-muted">{f.brand || "Brand"}</p>
-              <h3 className="font-bold">{f.title || "OPTIX Frame"}</h3>
+              <h3 className="font-bold">{f.title || "FRAMOOS Frame"}</h3>
               <p className="font-mono text-xs text-brand-muted">{templeStamp(m.lensWidth, m.bridge, m.temple)} · {frameFit(m.frameWidth)}</p>
               <div className="flex items-baseline gap-2">
                 <span className="text-lg font-extrabold">{taka(f.price)}</span>

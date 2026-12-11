@@ -8,6 +8,6 @@ export async function GET() {
   const rows = await prisma.product.findMany({ include: { brand: true, variants: true, images: true }, orderBy: { createdAt: "desc" } });
   const body = JSON.stringify(rows.map((p) => toPayload(productToInput(p), p.id)), null, 2);
   return new NextResponse(body, {
-    headers: { "Content-Type": "application/json", "Content-Disposition": 'attachment; filename="optix-catalog.json"' },
+    headers: { "Content-Type": "application/json", "Content-Disposition": 'attachment; filename="FRAMOOS-catalog.json"' },
   });
 }

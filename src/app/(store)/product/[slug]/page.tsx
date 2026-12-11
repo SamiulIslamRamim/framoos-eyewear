@@ -13,7 +13,7 @@ type Ctx = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Ctx): Promise<Metadata> {
   const p = await getProductBySlug((await params).slug);
-  return p ? { title: `${p.title} — OPTIX°`, description: p.description.slice(0, 155) } : {};
+  return p ? { title: `${p.title} — FRAMOOS°`, description: p.description.slice(0, 155) } : {};
 }
 
 export default async function ProductPage({ params }: Ctx) {

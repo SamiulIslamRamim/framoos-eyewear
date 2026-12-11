@@ -16,14 +16,14 @@ export function Footer() {
                     <div className="rounded-3xl bg-brand-dark p-2">
           <Image
             src={fLogo}
-            alt="Optix logo"
+            alt="FRAMOOS logo"
             className="size-10 object-contain transition group-hover:rotate-6 group-hover:scale-105"
           />
         </div>
           <div className="flex flex-col">
             <Image
               src={framoosLogo}
-              alt="Optix"
+              alt="FRAMOOS"
               className="h-7 w-auto object-contain"
             />
             <span className="-mt-1 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-muted pl-0.5">eyewear for you</span>

@@ -72,7 +72,7 @@ export function Spotlight({ products }: { products: ProductCardData[] }) {
                 tabIndex={0}
                 onClick={() => router.push(`/product/${p.slug}`)}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") router.push(`/product/${p.slug}`); }}
-                className="card-optix cursor-pointer overflow-hidden rounded-3xl border border-brand-border bg-brand-offwhite p-3 shadow-xl"
+                className="card-FRAMOOS cursor-pointer overflow-hidden rounded-3xl border border-brand-border bg-brand-offwhite p-3 shadow-xl"
               >
                 <div
                   ref={sliderRef}
@@ -154,7 +154,7 @@ export function Spotlight({ products }: { products: ProductCardData[] }) {
             tabIndex={0}
             onClick={() => router.push(`/product/${p.slug}`)}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") router.push(`/product/${p.slug}`); }}
-            className="card-optix cursor-pointer overflow-hidden rounded-3xl border border-brand-border bg-brand-offwhite p-6 shadow-xl sm:p-8"
+            className="card-FRAMOOS cursor-pointer overflow-hidden rounded-3xl border border-brand-border bg-brand-offwhite p-6 shadow-xl sm:p-8"
           >
             <div className="mb-4 flex items-center justify-between border-b border-brand-border pb-3 font-mono text-xs text-brand-muted">
               <span className="font-bold text-brand-dark">FEATURED MODEL: {p.stamp}</span>

@@ -6,5 +6,5 @@ import { csvResponse, toCsv } from "@/lib/csv";
 export async function GET() {
   if (!(await getSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const rows = await prisma.subscriber.findMany({ orderBy: { createdAt: "desc" } });
-  return csvResponse("optix-subscribers.csv", toCsv([["Email", "Joined"], ...rows.map((r) => [r.email, r.createdAt.toISOString()])]));
+  return csvResponse("FRAMOOS-subscribers.csv", toCsv([["Email", "Joined"], ...rows.map((r) => [r.email, r.createdAt.toISOString()])]));
 }

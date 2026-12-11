@@ -23,7 +23,7 @@ async function main() {
     create: { email, name: "Admin", passwordHash: await bcrypt.hash(password, 12) },
   });
 
-  for (const name of ["Gentle Monster", "Oakley", "Off-White", "Ray-Ban", "Prada", "OPTIX Studio"]) {
+  for (const name of ["Gentle Monster", "Oakley", "Off-White", "Ray-Ban", "Prada", "FRAMOOS Studio"]) {
     const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, "-");
     await prisma.brand.upsert({ where: { slug }, update: {}, create: { name, slug } });
   }

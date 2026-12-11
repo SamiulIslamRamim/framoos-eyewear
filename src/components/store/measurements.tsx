@@ -42,7 +42,7 @@ export function Measurements({ p }: { p: ProductDetail }) {
           </div>
         </div>
         <div className="space-y-2 text-sm leading-relaxed text-brand-muted">
-          <p><span className="font-extrabold text-brand-dark">Frame Name:</span> OPTIX° {p.title}</p>
+          <p><span className="font-extrabold text-brand-dark">Frame Name:</span> FRAMOOS° {p.title}</p>
           {row("Model", p.sku)}{row("Size", p.fit.replace("FIT", "Fit").replace(/^./, (c) => c) )}
           <p><span className="font-bold text-brand-dark">Measurements:</span> Lens Width: {p.lensWidth}mm | Lens Height: {p.lensHeight}mm | Bridge: {p.bridge}mm | Temple: {p.temple}mm | Frame Width: {p.frameWidth}mm</p>
           {row("Frame Material", p.material)}{row("Lens", p.lensCoating)}{row("Hinge", p.hinge)}{row("Weight", p.weight)}

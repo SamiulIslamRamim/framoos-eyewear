@@ -8,7 +8,7 @@ const grotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-grotesk" }
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const jbmono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jbmono" });
 
-export const metadata: Metadata = { title: "OPTIX° — Next-Gen Eyewear" };
+export const metadata: Metadata = { title: "FRAMOOS° — Next-Gen Eyewear" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

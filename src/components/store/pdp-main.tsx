@@ -104,7 +104,7 @@ export function PdpMain({ p, children }: { p: ProductDetail; children: React.Rea
       {/* Buy box */}
       <div className="space-y-6 lg:col-span-6">
         <div>
-          <span className="text-xs font-bold uppercase tracking-wider text-accent-neon">{p.badges.includes("PREMIUM") ? "OPTIX° Premium Series" : p.brand}</span>
+          <span className="text-xs font-bold uppercase tracking-wider text-accent-neon">{p.badges.includes("PREMIUM") ? "FRAMOOS° Premium Series" : p.brand}</span>
           <h1 className="mt-1 text-3xl font-extrabold sm:text-4xl">{p.title}</h1>
           <p className="mt-2 text-sm text-brand-muted">{p.description}</p>
         </div>

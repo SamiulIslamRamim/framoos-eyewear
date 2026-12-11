@@ -18,7 +18,7 @@ export default async function Home() {
           <div className="space-y-4 font-mono lg:col-span-5">
             <span className="inline-block rounded-full border border-accent-neon/40 bg-accent-neon/20 px-3 py-1 text-xs font-bold uppercase text-accent-neon">Optical Precision</span>
             <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">ENGINEERED LIGHT REFRACTION & FIT</h2>
-            <p className="font-sans text-xs leading-relaxed text-brand-muted">Every OPTIX° frame is crafted with ultra-light Japanese titanium and photo-precision lens geometry for zero face pressure and 100% UV protection.</p>
+            <p className="font-sans text-xs leading-relaxed text-brand-muted">Every FRAMOOS° frame is crafted with ultra-light Japanese titanium and photo-precision lens geometry for zero face pressure and 100% UV protection.</p>
             <div className="grid grid-cols-2 gap-3 pt-2 text-xs">
               <div className="rounded-2xl border border-white/10 bg-white/5 p-3"><span className="block text-lg font-bold text-accent-lime">0.02mm</span><span className="text-[10px] text-gray-400">Frame Tolerance</span></div>
               <div className="rounded-2xl border border-white/10 bg-white/5 p-3"><span className="block text-lg font-bold text-accent-cyan">100%</span><span className="text-[10px] text-gray-400">Blue-light Filtration</span></div>
@@ -28,7 +28,7 @@ export default async function Home() {
           <div className="relative flex min-h-[320px] items-center justify-center rounded-3xl border border-white/10 bg-black/40 p-6 lg:col-span-7">
             <GlassesCanvas />
             <div className="pointer-events-none absolute inset-x-6 bottom-4 flex justify-between font-mono text-[10px] text-gray-400">
-              <span>OPTIX° RADAR SIMULATOR</span><span className="animate-pulse font-bold text-accent-lime">● LIVE VECTOR LOOP</span>
+              <span>FRAMOOS° RADAR SIMULATOR</span><span className="animate-pulse font-bold text-accent-lime">● LIVE VECTOR LOOP</span>
             </div>
           </div>
         </div>
@@ -45,7 +45,7 @@ export default async function Home() {
           <div className="relative flex min-h-[320px] items-center justify-center rounded-3xl border border-white/10 bg-black/40 p-6 lg:col-span-7">
             <GlassesCanvas />
             <div className="pointer-events-none absolute inset-x-6 bottom-4 flex justify-between font-mono text-[10px] text-gray-400">
-              <span>OPTIX° RADAR SIMULATOR</span><span className="animate-pulse font-bold text-accent-lime">● LIVE VECTOR LOOP</span>
+              <span>FRAMOOS° RADAR SIMULATOR</span><span className="animate-pulse font-bold text-accent-lime">● LIVE VECTOR LOOP</span>
             </div>
           </div>
         </div>

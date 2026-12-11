@@ -1,6 +1,6 @@
 import { SignJWT, jwtVerify } from "jose";
 
-export const COOKIE_NAME = "optix_admin";
+export const COOKIE_NAME = "FRAMOOS_admin";
 export const MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
 const secret = () => new TextEncoder().encode(process.env.JWT_SECRET!);
