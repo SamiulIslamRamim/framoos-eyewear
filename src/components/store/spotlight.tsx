@@ -74,10 +74,6 @@ export function Spotlight({ products }: { products: ProductCardData[] }) {
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") router.push(`/product/${p.slug}`); }}
                 className="card-optix cursor-pointer overflow-hidden rounded-3xl border border-brand-border bg-brand-offwhite p-3 shadow-xl"
               >
-                <div className="mb-2 flex items-center justify-between border-b border-brand-border pb-2 font-mono text-[10px] text-brand-muted">
-                  <span className="font-bold text-brand-dark">FEATURED MODEL: {p.stamp}</span>
-                  <span className="font-bold text-accent-neon">{p.ratingCount > 0 ? `★ ${p.rating.toFixed(1)}/5 (${p.ratingCount} REVIEWS)` : "★ NEW DROP"}</span>
-                </div>
                 <div
                   ref={sliderRef}
                   onScroll={onSlide}
@@ -101,7 +97,7 @@ export function Spotlight({ products }: { products: ProductCardData[] }) {
                   </div>
                 )}
                 <div className="mt-3 grid grid-cols-3 gap-1.5 border-t border-brand-border pt-2 text-center font-mono text-[10px]">
-                  {[["Lens Width", `${p.lensWidth} mm`], ["Bridge Size", `${p.bridge} mm`], ["Weight", p.weight || "—"]].map(([k, val], n) => (
+                  {[["Lens Width", `${p.lensWidth} mm`], ["Bridge Size", `${p.bridge} mm`], ["Temple", p.temple || "—"]].map(([k, val], n) => (
                     <div key={k} className="rounded-xl border border-brand-border bg-white px-1.5 py-1.5">
                       <span className="block text-[8px] uppercase text-brand-muted">{k}</span>
                       <strong className={n === 2 ? "text-accent-neon" : ""}>{val}</strong>
@@ -111,7 +107,7 @@ export function Spotlight({ products }: { products: ProductCardData[] }) {
               </div>
               {products.length > 1 && (
                 <div className="mt-2 flex items-center justify-between gap-2 overflow-x-auto rounded-2xl border border-brand-border bg-white p-2 font-mono shadow-md">
-                  <span className="whitespace-nowrap px-1 text-[10px] font-bold uppercase tracking-wider text-brand-muted">Alternate Highlights:</span>
+                  <span className="whitespace-nowrap px-1 text-[10px] font-bold uppercase tracking-wider text-brand-muted">Other Highlights:</span>
                   <div className="flex gap-2">
                     {products.map((x, j) => {
                       const thumb = x.variants[0]?.imageUrl;
@@ -129,7 +125,7 @@ export function Spotlight({ products }: { products: ProductCardData[] }) {
             <div className="space-y-1 font-mono text-xs sm:space-y-1.5">
               <div className="flex items-center justify-between text-[10px] sm:text-[11px]">
                 <span className="flex items-center gap-1 font-bold text-red-600"><Flame className="size-3.5" /> {p.stockQty <= 10 ? "High Demand" : "Popular"}</span>
-                <span className="font-bold">{p.stockQty <= 10 ? `Only ${p.stockQty} frames remaining!` : "In stock"}</span>
+                <span className="font-bold">Only Few Left</span>
               </div>
               <div className="h-1.5 overflow-hidden rounded-full bg-gray-200 sm:h-2"><div className="h-full bg-red-500 transition-all duration-500" style={{ width: `${pct}%` }} /></div>
             </div>

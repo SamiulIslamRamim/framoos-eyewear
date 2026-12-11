@@ -1,4 +1,5 @@
 "use client";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -7,6 +8,8 @@ import { cn } from "@/lib/utils";
 import { useCart } from "@/stores/cart";
 import { useWishlist } from "@/stores/wishlist";
 import { useUI } from "@/stores/ui";
+import fLogo from "@/img/f.png";
+import framoosLogo from "@/img/framoos.png";
 
 const LINKS = [
   { href: "/", label: "Home" },
@@ -38,13 +41,20 @@ export function Navbar() {
     <header className="glass-nav sticky top-0 z-40 border-b border-brand-border">
       <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <Link href="/" className="group flex items-center gap-3">
-          <div className="grid size-10 place-items-center rounded-2xl bg-brand-dark font-mono text-xl font-extrabold text-white transition group-hover:rotate-6 group-hover:scale-105">O°</div>
+        <div className="rounded-3xl bg-brand-dark p-2">
+          <Image
+            src={fLogo}
+            alt="Optix logo"
+            className="size-10 object-contain transition group-hover:rotate-6 group-hover:scale-105"
+          />
+        </div>
           <div className="flex flex-col">
-            <div className="flex items-center gap-1.5">
-              <span className="font-mono text-2xl font-extrabold tracking-tighter">OPTIX<span className="text-accent-neon">°</span></span>
-              <span className="rounded-full bg-brand-dark px-2 py-0.5 font-mono text-[9px] font-bold uppercase text-white">S26 DROP</span>
-            </div>
-            <span className="-mt-1 font-mono text-[9px] font-bold uppercase tracking-widest text-brand-muted">Streetwear Optical</span>
+            <Image
+              src={framoosLogo}
+              alt="Optix"
+              className="h-7 w-auto object-contain"
+            />
+            <span className="-mt-1 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-muted pl-0.5">eyewear for you</span>
           </div>
         </Link>
 

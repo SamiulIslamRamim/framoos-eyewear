@@ -15,7 +15,7 @@ export function CuratedCatalog({ products }: { products: ProductCardData[] }) {
       <div className="mb-8 flex flex-col justify-between gap-6 border-b border-brand-border pb-6 md:flex-row md:items-end">
         <div>
           <div className="mb-1 flex items-center gap-2 font-mono text-xs text-brand-muted">
-            <span className="font-bold uppercase text-brand-dark">Frames Registry</span>•<span className="font-bold text-accent-neon">2026 COLLECTION</span>
+            <span className="font-bold uppercase text-brand-dark">Frames Registry</span>•<span className="font-bold text-accent-neon">OUR COLLECTION</span>
           </div>
           <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">CURATED CATALOG</h2>
         </div>

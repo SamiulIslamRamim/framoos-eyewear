@@ -113,7 +113,7 @@ export function CheckoutForm() {
         </div>
         <div className="space-y-1.5 rounded-2xl border border-brand-border bg-white p-3 text-[11px] text-brand-muted">
           <p className="flex items-center gap-2 font-bold text-brand-dark"><Banknote className="size-4" /> Cash on Delivery</p>
-          <p className="flex items-center gap-2"><Truck className="size-4" /> Pay when your frames arrive. 30-day money-back guarantee.</p>
+          <p className="flex items-center gap-2"><Truck className="size-4" /> Pay when your frames arrive.</p>
         </div>
         <button disabled={loading} className="w-full rounded-full bg-brand-dark py-4 font-mono text-xs font-bold uppercase tracking-wider text-white transition hover:bg-black disabled:opacity-60">
           {loading ? "Placing order…" : `Place Order · ${taka(subtotal + fee)}`}

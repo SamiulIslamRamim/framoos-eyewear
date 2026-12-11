@@ -204,7 +204,7 @@ function CartDrawer() {
         </div>
         <div className="space-y-4 border-t border-brand-border pt-6 font-mono text-xs">
           <div className="flex justify-between text-sm font-bold"><span>Subtotal</span><span>{taka(subtotal)}</span></div>
-          <p className="text-[10px] text-brand-muted">Delivery calculated at checkout. 30-day money-back guarantee.</p>
+          <p className="text-[10px] text-brand-muted">Delivery calculated at checkout.</p>
           <Link href="/checkout" onClick={() => set({ cartOpen: false })} aria-disabled={!items.length}
             className={`block rounded-full bg-brand-dark py-4 text-center font-bold uppercase text-white hover:bg-black ${!items.length ? "pointer-events-none opacity-50" : ""}`}>
             Proceed to Checkout

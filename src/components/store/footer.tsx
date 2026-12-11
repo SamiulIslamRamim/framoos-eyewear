@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { NewsletterForm } from "./newsletter-form";
+import Image from "next/image";
+import fLogo from "@/img/f.png";
+import framoosLogo from "@/img/framoos.png";
 
 const col = "space-y-2 font-mono text-[11px] font-medium text-brand-muted";
 const h = "mb-3 block font-mono text-xs font-bold uppercase text-brand-dark";
@@ -10,8 +13,21 @@ export function Footer() {
       <div className="mx-auto mb-8 grid max-w-7xl gap-8 md:grid-cols-4">
         <div className="space-y-3">
           <div className="flex items-center gap-2">
-            <div className="grid size-8 place-items-center rounded-xl bg-brand-dark font-mono font-bold text-white">O°</div>
-            <span className="font-mono text-xl font-extrabold tracking-tight">OPTIX°</span>
+                    <div className="rounded-3xl bg-brand-dark p-2">
+          <Image
+            src={fLogo}
+            alt="Optix logo"
+            className="size-10 object-contain transition group-hover:rotate-6 group-hover:scale-105"
+          />
+        </div>
+          <div className="flex flex-col">
+            <Image
+              src={framoosLogo}
+              alt="Optix"
+              className="h-7 w-auto object-contain"
+            />
+            <span className="-mt-1 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-muted pl-0.5">eyewear for you</span>
+          </div>
           </div>
           <p className="font-medium leading-relaxed text-brand-muted">Streetwear optical frames engineered for digital creators and trendsetters.</p>
         </div>
@@ -30,7 +46,7 @@ export function Footer() {
           <ul className={col}>
             <li><Link href="/track" className="hover:text-brand-dark">Order Tracking</Link></li>
             <li><Link href="/pages/prescription-guide" className="hover:text-brand-dark">Prescription Guide</Link></li>
-            <li><Link href="/pages/guarantee" className="hover:text-brand-dark">30-Day Guarantee</Link></li>
+
           </ul>
         </div>
         <div>
@@ -40,7 +56,7 @@ export function Footer() {
         </div>
       </div>
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 border-t border-brand-border pt-6 font-mono text-[11px] text-brand-muted sm:flex-row">
-        <span>© 2026 OPTIX Eyewear BD. All rights reserved.</span>
+        <span>© 2026 FRAMOOS Eyewear. All rights reserved.</span>
         <div className="flex gap-4">
           <Link href="/pages/privacy" className="hover:text-brand-dark">Privacy Policy</Link>
           <Link href="/pages/terms" className="hover:text-brand-dark">Terms of Service</Link>

@@ -24,6 +24,10 @@ export function Marquee() {
       <div className="flex w-max animate-marquee whitespace-nowrap">
         {row}
         {row}
+        {row}
+        {row}
+        {row}
+        {row}
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 export const SITE = {
-  name: "OPTIX°",
+  name: "FRAMOOS",
   freeShippingThreshold: 5000,
   deliveryFee: { DHAKA: 70, OUTSIDE: 120 },
-  email: "support@optix.bd",
+  email: "framoos.eyewear@gmail.com",
   address: "Dhaka, Bangladesh",
 };
