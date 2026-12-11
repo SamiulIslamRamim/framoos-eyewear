@@ -68,21 +68,24 @@ export function Navbar() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
           <button onClick={() => set({ searchOpen: true })}
             className="hidden items-center gap-2 rounded-full border border-brand-border bg-brand-offwhite px-4 py-2 text-xs text-brand-muted transition hover:bg-brand-gray sm:flex">
             <Search className="size-4 text-brand-dark" /> Search frames...
             <kbd className="rounded border border-brand-border bg-white px-1.5 py-0.5 text-[10px] font-bold text-brand-dark">⌘K</kbd>
+          </button>
+          <button onClick={() => set({ searchOpen: true })} className={cn(icon, "sm:hidden")} title="Search" aria-label="Search">
+            <Search className="size-4" />
           </button>
           <button onClick={() => set({ wishlistOpen: true })} className={icon} title="Favorites" aria-label="Favorites">
             <Heart className="size-4" />
             {wishCount > 0 && <span className={cn(badge, "bg-accent-pink")}>{wishCount}</span>}
           </button>
           <button onClick={() => set({ cartOpen: true })}
-            className="flex items-center gap-2 rounded-full bg-brand-dark px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-white transition hover:bg-black">
+            className="flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-2 font-mono text-xs font-bold uppercase tracking-wider text-white transition hover:bg-black sm:gap-2 sm:px-5 sm:py-2.5">
             <ShoppingBag className="size-4 text-accent-lime" />
             <span className="hidden sm:inline">Bag</span>
-            <span className="rounded-full bg-accent-neon px-2 py-0.5 text-[11px] font-extrabold">{cartCount}</span>
+            <span className="rounded-full bg-accent-neon px-1.5 py-0.5 text-[10px] font-extrabold sm:px-2 sm:text-[11px]">{cartCount}</span>
           </button>
           <button onClick={() => setOpen(!open)} className="rounded-2xl border border-brand-border bg-brand-gray p-2.5 md:hidden" aria-label="Menu">
             <Menu className="size-5" />

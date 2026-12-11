@@ -1,44 +1,97 @@
 "use client";
 /* eslint-disable @next/next/no-img-element */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Feather, Heart, ShieldCheck, Truck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { taka } from "@/lib/format";
 import { img } from "@/lib/img";
 import type { ProductDetail } from "@/lib/catalog";
-import { addToBag, toggleWish } from "@/lib/store-actions";
-import { useUI } from "@/stores/ui";
+import { toggleWish } from "@/lib/store-actions";
 import { useWishlist } from "@/stores/wishlist";
 
+type Slide = { url: string; variantIndex: number };
+
 export function PdpMain({ p, children }: { p: ProductDetail; children: React.ReactNode }) {
+  const router = useRouter();
   const [ci, setCi] = useState(0);
   const [gi, setGi] = useState(0);
-  const set = useUI((s) => s.set);
   const liked = useWishlist((s) => s.items.some((i) => i.id === p.id));
   const trackRef = useRef<HTMLDivElement>(null);
+  const giRef = useRef(0);
+
+  const slides = useMemo<Slide[]>(() => {
+    const out: Slide[] = [];
+    const seen = new Set<string>();
+    p.variants.forEach((v, variantIndex) => {
+      if (v.imageUrl && !seen.has(v.imageUrl)) {
+        seen.add(v.imageUrl);
+        out.push({ url: v.imageUrl, variantIndex });
+      }
+    });
+    // Shared/gallery images: keep them after variant images (no variant switch).
+    for (const url of p.images) {
+      if (!url || seen.has(url)) continue;
+      seen.add(url);
+      out.push({ url, variantIndex: -1 });
+    }
+    return out.length ? out : [{ url: p.variants[0]?.imageUrl ?? "", variantIndex: 0 }].filter((s) => s.url);
+  }, [p.variants, p.images]);
 
   const v = p.variants[ci] ?? p.variants[0];
-  const gallery = Array.from(new Set([v?.imageUrl, ...p.images].filter(Boolean))) as string[];
   const save = p.originalPrice && p.originalPrice > p.price ? p.originalPrice - p.price : 0;
 
-  useEffect(() => {
+  useEffect(() => { giRef.current = gi; }, [gi]);
+
+  const scrollToIndex = (i: number, behavior: ScrollBehavior = "smooth") => {
     const el = trackRef.current;
-    if (el) el.scrollTo({ left: 0, behavior: "auto" });
-  }, [ci]);
+    if (!el) return;
+    el.scrollTo({ left: i * el.clientWidth, behavior });
+  };
+
+  const goTo = (i: number) => {
+    const next = Math.max(0, Math.min(i, slides.length - 1));
+    setGi(next);
+    const slide = slides[next];
+    if (slide) setCi(slide.variantIndex);
+    scrollToIndex(next);
+  };
+
+  const selectVariant = (variantIndex: number) => {
+    setCi(variantIndex);
+    const first = slides.findIndex((s) => s.variantIndex === variantIndex);
+    if (first >= 0) {
+      setGi(first);
+      scrollToIndex(first);
+    } else {
+      setGi(0);
+      scrollToIndex(0, "auto");
+    }
+  };
 
   const onSlide = () => {
     const el = trackRef.current;
     if (!el) return;
     const w = el.clientWidth || 1;
     const next = Math.round(el.scrollLeft / w);
-    if (next !== gi && next >= 0 && next < gallery.length) setGi(next);
+    if (next === giRef.current || next < 0 || next >= slides.length) return;
+    setGi(next);
+    const slide = slides[next];
+    if (slide && slide.variantIndex >= 0 && slide.variantIndex !== ci) setCi(slide.variantIndex);
   };
 
-  const goTo = (i: number) => {
-    setGi(i);
-    const el = trackRef.current;
-    if (!el) return;
-    el.scrollTo({ left: i * el.clientWidth, behavior: "smooth" });
+  // Keep ci in sync when slides change (e.g. initial render)
+  useEffect(() => {
+    const slide = slides[gi];
+    if (slide && slide.variantIndex !== ci) setCi(slide.variantIndex);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [slides.length]);
+
+  const buyNow = () => {
+    const color = v?.colorName ?? p.variants[0]?.colorName ?? "";
+    if (!p.inStock || !color) return;
+    const params = new URLSearchParams({ buy: p.slug, color });
+    router.push(`/checkout?${params.toString()}`);
   };
 
   return (
@@ -57,29 +110,29 @@ export function PdpMain({ p, children }: { p: ProductDetail; children: React.Rea
             onScroll={onSlide}
             className="flex size-full snap-x snap-mandatory overflow-x-auto overflow-y-hidden scroll-smooth [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            {(gallery.length ? gallery : [null]).map((src, i) => (
-              <div key={src ?? "empty"} className="flex size-full min-w-full snap-center items-center justify-center p-8">
-                {src ? (
-                  <img src={img(src, 1200)} alt={p.title} className="max-h-full w-full object-contain transition duration-500 group-hover:scale-105" />
+            {(slides.length ? slides : [{ url: "", variantIndex: 0 }]).map((slide, i) => (
+              <div key={`${slide.url}-${i}`} className="flex size-full min-w-full snap-center items-center justify-center p-8">
+                {slide.url ? (
+                  <img src={img(slide.url, 1200)} alt={`${p.title} - ${p.variants[slide.variantIndex]?.colorName ?? ""}`} className="max-h-full w-full object-contain transition duration-500 group-hover:scale-105" />
                 ) : null}
               </div>
             ))}
           </div>
-          {gallery.length > 1 && (
+          {slides.length > 1 && (
             <div className="absolute inset-x-0 bottom-3 z-10 flex items-center justify-center gap-1.5">
-              {gallery.map((_, i) => (
-                <button key={i} onClick={() => goTo(i)} aria-label={`Image ${i + 1}`}
+              {slides.map((s, i) => (
+                <button key={`${s.url}-${i}`} onClick={() => goTo(i)} aria-label={`Image ${i + 1}`}
                   className={cn("h-1.5 rounded-full transition-all", i === gi ? "w-4 bg-brand-dark" : "w-1.5 bg-brand-dark/25")} />
               ))}
             </div>
           )}
         </div>
-        {gallery.length > 1 && (
+        {slides.length > 1 && (
           <div className="grid grid-cols-5 gap-3">
-            {gallery.slice(0, 10).map((u, i) => (
-              <button key={u} onClick={() => goTo(i)}
+            {slides.slice(0, 10).map((s, i) => (
+              <button key={`${s.url}-thumb-${i}`} onClick={() => goTo(i)}
                 className={cn("aspect-square overflow-hidden rounded-xl border-2 bg-brand-offwhite p-1 transition", i === gi ? "border-brand-dark" : "border-transparent hover:border-brand-border")}>
-                <img src={img(u, 300)} alt="" className="size-full object-contain" />
+                <img src={img(s.url, 300)} alt="" className="size-full object-contain" />
               </button>
             ))}
           </div>
@@ -119,17 +172,28 @@ export function PdpMain({ p, children }: { p: ProductDetail; children: React.Rea
         <div className="space-y-2">
           <p className="text-xs font-bold uppercase tracking-wider">Color: <span className="font-extrabold">{v?.colorName}</span></p>
           <div className="flex items-center gap-3">
-            {p.variants.map((c, i) => (
-              <button key={i} onClick={() => { setCi(i); setGi(0); }} title={c.colorName} aria-label={c.colorName}
-                className={cn("size-9 rounded-full border border-brand-border transition", i === ci && "ring-2 ring-brand-dark ring-offset-2")} style={{ background: c.hex }} />
-            ))}
+            {p.variants.map((c, i) => {
+              const unavailable = !p.inStock || c.inStock === false;
+              return (
+                <button key={i} onClick={() => selectVariant(i)} title={c.colorName} aria-label={c.colorName}
+                  className={cn(
+                    "relative size-9 rounded-full border border-brand-border transition",
+                    i === ci && "ring-2 ring-brand-dark ring-offset-2",
+                    unavailable && "opacity-35"
+                  )}
+                  style={{ background: c.hex }}>
+                  {unavailable && <span className="pointer-events-none absolute inset-x-1 top-1/2 h-px -translate-y-1/2 rotate-45 bg-brand-dark/60" />}
+                </button>
+              );
+            })}
           </div>
+          <p className="text-[11px] text-brand-muted">Swipe images to see other colors — the selected color updates automatically.</p>
         </div>
 
         <div className="border-b border-brand-border pb-6">
-          <button disabled={!p.inStock} onClick={() => { addToBag(p, ci); set({ cartOpen: true }); }}
+          <button disabled={!p.inStock || v?.inStock === false} onClick={buyNow}
             className="w-full rounded-2xl bg-brand-dark py-4 text-sm font-bold text-white transition hover:bg-black disabled:opacity-50">
-            {p.inStock ? `Buy Frame Now (${taka(p.price)})` : "Sold Out"}
+            {!p.inStock ? "Sold Out" : v?.inStock === false ? "Selected Color Unavailable" : `Buy Frame Now (${taka(p.price)})`}
           </button>
         </div>
 

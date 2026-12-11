@@ -5,10 +5,11 @@ import { ProductForm } from "../product-form";
 
 export default async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [p, brands] = await Promise.all([
-    prisma.product.findUnique({ where: { id }, include: { brand: true, variants: true, images: true } }),
-    prisma.brand.findMany({ orderBy: { name: "asc" } }),
+  const [p, brands, materials] = await Promise.all([
+    prisma.product.findUnique({ where: { id }, include: { brand: true, materials: true, variants: true, images: true } }),
+    prisma.brand.findMany({ orderBy: { name: "asc" }, select: { name: true, slug: true, active: true } }),
+    prisma.material.findMany({ orderBy: { name: "asc" }, select: { name: true, slug: true, active: true } }),
   ]);
   if (!p) notFound();
-  return <ProductForm id={p.id} brands={brands.map((b) => b.name)} initial={productToInput(p)} />;
+  return <ProductForm id={p.id} brands={brands} materials={materials} initial={productToInput(p)} />;
 }

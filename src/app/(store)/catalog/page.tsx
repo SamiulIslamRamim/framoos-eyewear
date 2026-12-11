@@ -19,11 +19,11 @@ export default async function CatalogPage({ searchParams }: { searchParams: Prom
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">ALL FRAMES</h1>
       </div>
       <div className="grid gap-10 lg:grid-cols-[240px_1fr]">
-        <CatalogSidebar f={f} brands={facets.brands} bounds={facets.bounds} />
+        <CatalogSidebar f={f} brands={facets.brands} materials={facets.materials} bounds={facets.bounds} />
         <div>
           <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <MobileFilters f={f} brands={facets.brands} bounds={facets.bounds} />
+              <MobileFilters f={f} brands={facets.brands} materials={facets.materials} bounds={facets.bounds} />
               <p className="font-mono text-sm font-bold">{total} {total === 1 ? "Frame" : "Frames"} Found{f.q && <span className="font-normal text-brand-muted"> for “{f.q}”</span>}</p>
             </div>
             <SortSelect f={f} />

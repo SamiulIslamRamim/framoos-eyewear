@@ -20,12 +20,13 @@ export const productSchema = z.object({
       hex: z.string().regex(/^#[0-9a-fA-F]{6}$/),
       imageUrl: z.string().url().or(z.literal("")),
       imageFileId: z.string().nullable().default(null),
+      inStock: z.boolean().default(true),
     }))
     .min(1).max(12),
   images: z.array(z.object({ url: z.string().url(), fileId: z.string().nullable().default(null) })).max(10).default([]),
   measurements: z.object({ lensWidth: mm, lensHeight: mm, bridge: mm, temple: mm, frameWidth: mm }),
   materials: z.object({
-    frameMaterial: z.enum(["TITANIUM", "O_MATTER", "ACETATE", "STAINLESS_STEEL"]),
+    materialSlugs: z.array(z.string().trim().min(1)).default([]),
     note: z.string().max(120).default(""),
     lensCoating: z.string().max(120).default(""),
     hinge: z.string().max(60).default(""),

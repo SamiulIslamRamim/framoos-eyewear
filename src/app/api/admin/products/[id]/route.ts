@@ -19,6 +19,11 @@ export async function PUT(req: Request, { params }: Ctx) {
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const brand = await prisma.brand.findUnique({ where: { name: d.brand } });
   if (!brand) return NextResponse.json({ error: "Unknown brand" }, { status: 400 });
+  const materialSlugs = [...new Set(d.materials.materialSlugs)];
+  const materials = materialSlugs.length
+    ? await prisma.material.findMany({ where: { slug: { in: materialSlugs } }, select: { id: true, slug: true } })
+    : [];
+  if (materials.length !== materialSlugs.length) return NextResponse.json({ error: "One or more materials are invalid" }, { status: 400 });
 
   try {
     await prisma.product.update({
@@ -27,6 +32,7 @@ export async function PUT(req: Request, { params }: Ctx) {
         ...scalarData(d), brandId: brand.id,
         variants: { deleteMany: {}, create: variantRows(d) },
         images: { deleteMany: {}, create: imageRows(d) },
+        materials: { set: materials.map((m) => ({ id: m.id })) },
       },
     });
   } catch (e) {

@@ -2,6 +2,9 @@ import { prisma } from "@/lib/prisma";
 import { ProductForm } from "../product-form";
 
 export default async function NewProduct() {
-  const brands = (await prisma.brand.findMany({ orderBy: { name: "asc" } })).map((b) => b.name);
-  return <ProductForm brands={brands} />;
+  const [brands, materials] = await Promise.all([
+    prisma.brand.findMany({ orderBy: { name: "asc" }, select: { name: true, slug: true, active: true } }),
+    prisma.material.findMany({ orderBy: { name: "asc" }, select: { name: true, slug: true, active: true } }),
+  ]);
+  return <ProductForm brands={brands} materials={materials} />;
 }

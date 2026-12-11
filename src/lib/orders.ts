@@ -18,6 +18,7 @@ export async function createOrder(d: OrderInput) {
     if (!p) throw new OrderError("An item in your bag is no longer available. Please review your bag.");
     const v = p.variants.find((x) => x.colorName === i.colorName);
     if (!v) throw new OrderError(`${p.title}: the selected color is no longer available.`);
+    if (v.inStock === false) throw new OrderError(`${p.title}: ${v.colorName} is currently unavailable.`);
     need.set(p.id, (need.get(p.id) ?? 0) + i.qty);
     return { p, v, qty: i.qty };
   });

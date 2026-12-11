@@ -13,12 +13,7 @@ enum Gender {
   WOMEN
 }
 
-enum FrameMaterial {
-  TITANIUM
-  O_MATTER
-  ACETATE
-  STAINLESS_STEEL
-}
+// FrameMaterial enum replaced by managed Material records.
 
 enum LensType {
   WHITE
@@ -56,9 +51,20 @@ model Brand {
   id       String    @id @default(cuid())
   name     String    @unique
   slug     String    @unique
+  active   Boolean   @default(true)
   products Product[]
 
   @@map("brands")
+}
+
+model Material {
+  id       String    @id @default(cuid())
+  name     String    @unique
+  slug     String    @unique
+  active   Boolean   @default(true)
+  products Product[] @relation("ProductMaterials")
+
+  @@map("materials")
 }
 
 model Product {
@@ -93,13 +99,13 @@ model Product {
   stamp      String // e.g. 54-20-147 (derived on save)
 
   // materials
-  frameMaterial FrameMaterial
-  materialNote  String        @default("") // "Italian Acetate & Titanium"
-  lensCoating   String        @default("")
-  hinge         String        @default("")
-  weight        String        @default("")
-  gender        Gender        @default(UNISEX)
-  faceMatch     String        @default("")
+  materials     Material[] @relation("ProductMaterials")
+  materialNote  String     @default("") // "Italian Acetate & Titanium"
+  lensCoating   String     @default("")
+  hinge         String     @default("")
+  weight        String     @default("")
+  gender        Gender     @default(UNISEX)
+  faceMatch     String     @default("")
 
   ratingAvg   Float @default(0)
   ratingCount Int   @default(0)
@@ -127,6 +133,7 @@ model Variant {
   hex         String
   imageUrl    String
   imageFileId String? // ImageKit fileId, needed for deletion
+  inStock     Boolean @default(true)
   position    Int     @default(0)
 
   @@index([productId])

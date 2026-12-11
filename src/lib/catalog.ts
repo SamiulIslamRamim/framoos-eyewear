@@ -3,7 +3,11 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { CatalogFilters } from "./catalog-url";
 
 export const PAGE_SIZE = 12;
-const include = { brand: true, variants: { orderBy: { position: "asc" as const } } };
+const include = {
+  brand: true,
+  materials: { where: { active: true }, orderBy: { name: "asc" as const } },
+  variants: { orderBy: { position: "asc" as const } },
+};
 type Row = Prisma.ProductGetPayload<{ include: typeof include }>;
 
 export type ProductCardData = {
@@ -12,22 +16,23 @@ export type ProductCardData = {
   badges: string[]; stamp: string; fit: string; material: string; lensCoating: string;
   weight: string; faceMatch: string; lensWidth: number; bridge: number; temple: number;
   rating: number; ratingCount: number;
-  variants: { colorName: string; hex: string; imageUrl: string }[];
+  variants: { colorName: string; hex: string; imageUrl: string; inStock: boolean }[];
 };
 
 export function toCard(p: Row): ProductCardData {
+  const materialNames = p.materials.map((m) => m.name);
   const badges = [
     p.isNew && "NEW", p.isBestSeller && "BESTSELLER", p.isPremium && "PREMIUM",
-    p.frameMaterial === "TITANIUM" && "TITANIUM", p.isLimitedDrop && "LIMITED",
+    materialNames.some((n) => n.toLowerCase() === "titanium") && "TITANIUM", p.isLimitedDrop && "LIMITED",
   ].filter(Boolean) as string[];
   return {
     id: p.id, slug: p.slug, title: p.title, brand: p.brand.name, description: p.description,
     price: p.price, originalPrice: p.originalPrice, stockQty: p.stockQty, inStock: p.inStock && p.stockQty > 0,
     badges: badges.slice(0, 3), stamp: p.stamp, fit: p.fit,
-    material: p.materialNote || p.frameMaterial.replace("_", " "), lensCoating: p.lensCoating,
+    material: p.materialNote || materialNames.join(" & ") || "—", lensCoating: p.lensCoating,
     weight: p.weight, faceMatch: p.faceMatch, lensWidth: p.lensWidth, bridge: p.bridge, temple: p.temple,
     rating: p.ratingAvg, ratingCount: p.ratingCount,
-    variants: p.variants.map((v) => ({ colorName: v.colorName, hex: v.hex, imageUrl: v.imageUrl })),
+    variants: p.variants.map((v) => ({ colorName: v.colorName, hex: v.hex, imageUrl: v.imageUrl, inStock: (v as { inStock?: boolean }).inStock ?? true })),
   };
 }
 
@@ -38,13 +43,19 @@ function buildWhere(f: CatalogFilters): Prisma.ProductWhereInput {
     { sku: { contains: f.q, mode: "insensitive" } },
     { brand: { name: { contains: f.q, mode: "insensitive" } } },
   ] });
-  if (f.brands.length) and.push({ brand: { slug: { in: f.brands } } });
+  if (f.brands.length) and.push({ brand: { slug: { in: f.brands }, active: true } });
   if (f.collection === "new") and.push({ isNew: true });
   if (f.collection === "best") and.push({ isBestSeller: true });
   if (f.collection === "limited") and.push({ isLimitedDrop: true });
   if (f.min != null) and.push({ price: { gte: f.min } });
   if (f.max != null) and.push({ price: { lte: f.max } });
-  if (f.materials.length) and.push({ frameMaterial: { in: f.materials } });
+  if (f.materials.length) and.push({ materials: { some: { slug: { in: f.materials }, active: true } } });
+  if (f.genders.length) {
+    const wanted = new Set<"MEN" | "WOMEN" | "UNISEX">(["UNISEX"]);
+    if (f.genders.includes("men")) wanted.add("MEN");
+    if (f.genders.includes("women")) wanted.add("WOMEN");
+    and.push({ gender: { in: [...wanted] } });
+  }
   return { AND: and };
 }
 
@@ -65,11 +76,12 @@ export async function getCatalog(f: CatalogFilters) {
 }
 
 export async function getFacets() {
-  const [brands, agg] = await Promise.all([
-    prisma.brand.findMany({ orderBy: { name: "asc" }, select: { name: true, slug: true } }),
+  const [brands, materials, agg] = await Promise.all([
+    prisma.brand.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { name: true, slug: true } }),
+    prisma.material.findMany({ where: { active: true }, orderBy: { name: "asc" }, select: { name: true, slug: true } }),
     prisma.product.aggregate({ where: { isPublished: true }, _min: { price: true }, _max: { price: true } }),
   ]);
-  return { brands, bounds: { min: agg._min.price ?? 0, max: agg._max.price ?? 0 } };
+  return { brands, materials, bounds: { min: agg._min.price ?? 0, max: agg._max.price ?? 0 } };
 }
 
 export async function getHomeData() {
@@ -84,7 +96,7 @@ export async function searchCards(q: string) {
   const rows = await prisma.product.findMany({ where: buildWhere({ ...EMPTY, q }), include, orderBy: ORDER.featured, take: 6 });
   return rows.map(toCard);
 }
-const EMPTY: CatalogFilters = { q: "", brands: [], collection: null, min: null, max: null, materials: [], sort: "featured", page: 1 };
+const EMPTY: CatalogFilters = { q: "", brands: [], collection: null, min: null, max: null, materials: [], genders: [], sort: "featured", page: 1 };
 
 export type ProductDetail = ProductCardData & {
   sku: string; lensHeight: number; frameWidth: number; hinge: string; gender: string; images: string[];
@@ -93,7 +105,7 @@ export type ProductDetail = ProductCardData & {
 export async function getProductBySlug(slug: string): Promise<ProductDetail | null> {
   const p = await prisma.product.findFirst({
     where: { slug, isPublished: true },
-    include: { brand: true, variants: { orderBy: { position: "asc" } }, images: { orderBy: { position: "asc" } } },
+    include: { brand: true, materials: { where: { active: true }, orderBy: { name: "asc" } }, variants: { orderBy: { position: "asc" } }, images: { orderBy: { position: "asc" } } },
   });
   if (!p) return null;
   return {

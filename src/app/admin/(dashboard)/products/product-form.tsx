@@ -18,10 +18,10 @@ import { taka } from "@/lib/format";
 const EMPTY: ProductInput = {
   title: "", brand: "", sku: "", price: 0, originalPrice: null, description: "", stockQty: 10,
   flags: { isNew: true, isBestSeller: false, isPremium: false, isFeatured: false, isLimitedDrop: false, inStock: true, isPublished: true },
-  variants: [{ colorName: "Matte Obsidian", hex: "#000000", imageUrl: "", imageFileId: null }],
+  variants: [{ colorName: "Matte Obsidian", hex: "#000000", imageUrl: "", imageFileId: null, inStock: true }],
   images: [],
   measurements: { lensWidth: 54, lensHeight: 40, bridge: 20, temple: 147, frameWidth: 143 },
-  materials: { frameMaterial: "ACETATE", note: "", lensCoating: "", hinge: "", weight: "", gender: "UNISEX", faceMatch: "" },
+  materials: { materialSlugs: [], note: "", lensCoating: "", hinge: "", weight: "", gender: "UNISEX", faceMatch: "" },
 };
 
 const FLAGS = [
@@ -48,7 +48,9 @@ function Section({ n, title, children }: { n: number; title: string; children: R
   );
 }
 
-export function ProductForm({ brands, initial, id }: { brands: string[]; initial?: ProductInput; id?: string }) {
+type Option = { name: string; slug: string; active?: boolean };
+
+export function ProductForm({ brands, materials, initial, id }: { brands: Option[]; materials: Option[]; initial?: ProductInput; id?: string }) {
   const router = useRouter();
   const [f, setF] = useState<ProductInput>(initial ?? EMPTY);
   const [preview, setPreview] = useState(0);
@@ -106,7 +108,7 @@ export function ProductForm({ brands, initial, id }: { brands: string[]; initial
             <div className="space-y-1.5"><Label>Brand Name</Label>
               <Select value={f.brand} onValueChange={(v) => set("brand", v)}>
                 <SelectTrigger className={field}><SelectValue placeholder="Select brand" /></SelectTrigger>
-                <SelectContent>{brands.map((b) => <SelectItem key={b} value={b}>{b}</SelectItem>)}</SelectContent>
+                <SelectContent>{brands.map((b) => <SelectItem key={b.slug} value={b.name}>{b.name}{b.active === false ? " (disabled)" : ""}</SelectItem>)}</SelectContent>
               </Select></div>
             <div className="space-y-1.5"><Label>Model Code / SKU</Label>
               <Input className={`${field} font-mono`} value={f.sku} onChange={(e) => set("sku", e.target.value.toUpperCase())} /></div>
@@ -144,12 +146,16 @@ export function ProductForm({ brands, initial, id }: { brands: string[]; initial
                 <Upload className="size-3.5" /> Upload
                 <input type="file" accept="image/*" hidden onChange={(e) => uploadVariant(i, e.target.files?.[0])} />
               </label>
+              <label className="flex items-center gap-2 text-xs text-gray-300">
+                <Switch checked={v.inStock ?? true} onCheckedChange={(val) => setVariant(i, { inStock: val })} />
+                {v.inStock === false ? "Out of stock" : "Available"}
+              </label>
               <Button type="button" size="icon" variant="ghost" className="ml-auto text-red-400" disabled={f.variants.length === 1}
                 onClick={() => { set("variants", f.variants.filter((_, j) => j !== i)); setPreview(0); }}><Trash2 className="size-4" /></Button>
             </div>
           ))}
           <Button type="button" variant="outline" size="sm" className="border-dark-border bg-transparent"
-            onClick={() => set("variants", [...f.variants, { colorName: "", hex: "#222222", imageUrl: "", imageFileId: null }])}>
+            onClick={() => set("variants", [...f.variants, { colorName: "", hex: "#222222", imageUrl: "", imageFileId: null, inStock: true }])}>
             <Plus className="size-4" /> Add Color
           </Button>
 
@@ -183,13 +189,26 @@ export function ProductForm({ brands, initial, id }: { brands: string[]; initial
             <span className="rounded border border-neon/40 px-3 py-1.5 text-xs text-neon">FIT: {frameFit(m.frameWidth)}</span>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5"><Label>Frame Material (filter group)</Label>
-              <Select value={f.materials.frameMaterial} onValueChange={(v) => setX("frameMaterial", v as ProductInput["materials"]["frameMaterial"])}>
-                <SelectTrigger className={field}><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {["TITANIUM", "O_MATTER", "ACETATE", "STAINLESS_STEEL"].map((x) => <SelectItem key={x} value={x}>{x.replace("_", " ")}</SelectItem>)}
-                </SelectContent>
-              </Select></div>
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label>Materials (select all that apply)</Label>
+              <div className="flex flex-wrap gap-2 rounded-lg border border-dark-border bg-dark-surface p-3">
+                {materials.map((m) => {
+                  const on = f.materials.materialSlugs.includes(m.slug);
+                  return (
+                    <button
+                      key={m.slug}
+                      type="button"
+                      onClick={() => setX("materialSlugs", on ? f.materials.materialSlugs.filter((s) => s !== m.slug) : [...f.materials.materialSlugs, m.slug])}
+                      className={`rounded-full border px-3 py-1.5 text-xs font-semibold transition ${on ? "border-neon bg-neon/15 text-neon" : "border-dark-border text-gray-400 hover:text-white"}`}
+                    >
+                      {m.name}
+                    </button>
+                  );
+                })}
+                {!materials.length && <p className="text-xs text-muted-foreground">No materials yet. Add them from Admin → Brands & Materials.</p>}
+              </div>
+              <p className="text-[11px] text-muted-foreground">A frame can have multiple materials (e.g. plastic and steel). It will appear in each selected material filter.</p>
+            </div>
             <div className="space-y-1.5"><Label>Material description</Label>
               <Input className={field} placeholder="Italian Acetate & Titanium" value={f.materials.note} onChange={(e) => setX("note", e.target.value)} /></div>
             <div className="space-y-1.5"><Label>Lens Coating</Label>
@@ -201,7 +220,11 @@ export function ProductForm({ brands, initial, id }: { brands: string[]; initial
             <div className="space-y-1.5"><Label>Gender</Label>
               <Select value={f.materials.gender} onValueChange={(v) => setX("gender", v as ProductInput["materials"]["gender"])}>
                 <SelectTrigger className={field}><SelectValue /></SelectTrigger>
-                <SelectContent>{["UNISEX", "MEN", "WOMEN"].map((x) => <SelectItem key={x} value={x}>{x}</SelectItem>)}</SelectContent>
+                <SelectContent>
+                  <SelectItem value="UNISEX">Unisex (shows in Men & Women)</SelectItem>
+                  <SelectItem value="MEN">Men</SelectItem>
+                  <SelectItem value="WOMEN">Women</SelectItem>
+                </SelectContent>
               </Select></div>
           </div>
         </Section>

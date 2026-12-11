@@ -2,7 +2,7 @@ import type { Prisma } from "@/generated/prisma/client";
 import type { ProductInput } from "./validators/product";
 import { frameFit, templeStamp } from "./fit";
 
-export type ProductFull = Prisma.ProductGetPayload<{ include: { brand: true; variants: true; images: true } }>;
+export type ProductFull = Prisma.ProductGetPayload<{ include: { brand: true; materials: true; variants: true; images: true } }>;
 
 export function productToInput(p: ProductFull): ProductInput {
   return {
@@ -13,14 +13,15 @@ export function productToInput(p: ProductFull): ProductInput {
       isLimitedDrop: p.isLimitedDrop, inStock: p.inStock, isPublished: p.isPublished,
     },
     variants: [...p.variants].sort((a, b) => a.position - b.position).map((v) => ({
-      colorName: v.colorName, hex: v.hex, imageUrl: v.imageUrl, imageFileId: v.imageFileId,
+      colorName: v.colorName, hex: v.hex, imageUrl: v.imageUrl, imageFileId: v.imageFileId, inStock: v.inStock ?? true,
     })),
     images: [...p.images].sort((a, b) => a.position - b.position).map((i) => ({ url: i.url, fileId: i.fileId })),
     measurements: {
       lensWidth: p.lensWidth, lensHeight: p.lensHeight, bridge: p.bridge, temple: p.temple, frameWidth: p.frameWidth,
     },
     materials: {
-      frameMaterial: p.frameMaterial, note: p.materialNote, lensCoating: p.lensCoating, hinge: p.hinge,
+      materialSlugs: p.materials.map((m) => m.slug),
+      note: p.materialNote, lensCoating: p.lensCoating, hinge: p.hinge,
       weight: p.weight, gender: p.gender, faceMatch: p.faceMatch,
     },
   };
@@ -37,7 +38,7 @@ export function toPayload(i: ProductInput, id = "optx-new") {
       isPremium: i.flags.isPremium,
     },
     measurements: { ...m, fit: frameFit(m.frameWidth), stamp: templeStamp(m.lensWidth, m.bridge, m.temple) },
-    materials: { frame: i.materials.note, lens: i.materials.lensCoating, weight: i.materials.weight, hinge: i.materials.hinge },
+    materials: { frame: i.materials.note, lens: i.materials.lensCoating, weight: i.materials.weight, hinge: i.materials.hinge, tags: i.materials.materialSlugs },
     variants: i.variants.map((v) => ({ colorName: v.colorName, hex: v.hex, imageUrl: v.imageUrl })),
   };
 }

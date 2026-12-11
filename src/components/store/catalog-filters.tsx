@@ -8,17 +8,26 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { taka } from "@/lib/format";
-import { filtersToQuery, MATERIALS, type CatalogFilters, type Collection, type Sort } from "@/lib/catalog-url";
+import { filtersToQuery, type CatalogFilters, type Collection, type GenderFilter, type Sort } from "@/lib/catalog-url";
 
-type Props = { f: CatalogFilters; brands: { name: string; slug: string }[]; bounds: { min: number; max: number } };
+type Props = {
+  f: CatalogFilters;
+  brands: { name: string; slug: string }[];
+  materials: { name: string; slug: string }[];
+  bounds: { min: number; max: number };
+};
 
 const COLLECTIONS: { v: Collection | null; label: string }[] = [
   { v: null, label: "All Frames" }, { v: "new", label: "New Arrivals" }, { v: "best", label: "Best Sellers" }, { v: "limited", label: "Limited Drops" },
 ];
+const GENDERS: { v: GenderFilter; label: string }[] = [
+  { v: "men", label: "Men" },
+  { v: "women", label: "Women" },
+];
 const toggle = <T,>(arr: T[], v: T) => (arr.includes(v) ? arr.filter((x) => x !== v) : [...arr, v]);
 const h = "mb-3 font-mono text-[11px] font-bold uppercase tracking-widest text-brand-dark";
 
-function FilterPanel({ f, brands, bounds }: Props) {
+function FilterPanel({ f, brands, materials, bounds }: Props) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [range, setRange] = useState<[number, number]>([f.min ?? bounds.min, f.max ?? bounds.max]);
@@ -45,6 +54,7 @@ function FilterPanel({ f, brands, bounds }: Props) {
               <Checkbox checked={f.brands.includes(b.slug)} onCheckedChange={() => go({ brands: toggle(f.brands, b.slug) })} />{b.name}
             </label>
           ))}
+          {!brands.length && <p className="text-xs text-brand-muted">No brands yet.</p>}
         </div>
       </div>
       {bounds.max > bounds.min && (
@@ -56,17 +66,30 @@ function FilterPanel({ f, brands, bounds }: Props) {
         </div>
       )}
       <div>
-        <p className={h}>Frame Material</p>
+        <p className={h}>Material</p>
         <div className="space-y-2.5">
-          {MATERIALS.map((m) => (
-            <label key={m} className="flex cursor-pointer items-center gap-2.5 text-xs">
-              <Checkbox checked={f.materials.includes(m)} onCheckedChange={() => go({ materials: toggle(f.materials, m) })} />
-              {m === "O_MATTER" ? "O-Matter" : m === "STAINLESS_STEEL" ? "Stainless Steel" : m[0] + m.slice(1).toLowerCase()}
+          {materials.map((m) => (
+            <label key={m.slug} className="flex cursor-pointer items-center gap-2.5 text-xs">
+              <Checkbox checked={f.materials.includes(m.slug)} onCheckedChange={() => go({ materials: toggle(f.materials, m.slug) })} />
+              {m.name}
+            </label>
+          ))}
+          {!materials.length && <p className="text-xs text-brand-muted">No materials yet.</p>}
+        </div>
+      </div>
+      <div>
+        <p className={h}>Gender</p>
+        <div className="space-y-2.5">
+          {GENDERS.map((g) => (
+            <label key={g.v} className="flex cursor-pointer items-center gap-2.5 text-xs">
+              <Checkbox checked={f.genders.includes(g.v)} onCheckedChange={() => go({ genders: toggle(f.genders, g.v) })} />
+              {g.label}
             </label>
           ))}
         </div>
+        <p className="mt-2 text-[10px] text-brand-muted">Unisex frames appear in both.</p>
       </div>
-      {(f.brands.length > 0 || f.collection || f.min != null || f.max != null || f.materials.length > 0 || f.q) && (
+      {(f.brands.length > 0 || f.collection || f.min != null || f.max != null || f.materials.length > 0 || f.genders.length > 0 || f.q) && (
         <button onClick={() => start(() => router.push("/catalog", { scroll: false }))} className="text-xs font-bold text-accent-neon underline">Clear all filters</button>
       )}
     </div>

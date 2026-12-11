@@ -14,12 +14,12 @@ export function scalarData(d: ProductInput) {
     ...f,
     ...m,
     fit: frameFit(m.frameWidth), stamp: templeStamp(m.lensWidth, m.bridge, m.temple),
-    frameMaterial: x.frameMaterial, materialNote: x.note, lensCoating: x.lensCoating,
+    materialNote: x.note, lensCoating: x.lensCoating,
     hinge: x.hinge, weight: x.weight, gender: x.gender, faceMatch: x.faceMatch,
   };
 }
 export const variantRows = (d: ProductInput) =>
-  d.variants.map((v, position) => ({ colorName: v.colorName, hex: v.hex, imageUrl: v.imageUrl, imageFileId: v.imageFileId, position }));
+  d.variants.map((v, position) => ({ colorName: v.colorName, hex: v.hex, imageUrl: v.imageUrl, imageFileId: v.imageFileId, inStock: v.inStock ?? true, position }));
 export const imageRows = (d: ProductInput) =>
   d.images.map((i, position) => ({ url: i.url, fileId: i.fileId, position }));
 
@@ -39,12 +39,18 @@ export async function POST(req: Request) {
 
   const brand = await prisma.brand.findUnique({ where: { name: d.brand } });
   if (!brand) return NextResponse.json({ error: "Unknown brand" }, { status: 400 });
+  const materialSlugs = [...new Set(d.materials.materialSlugs)];
+  const materials = materialSlugs.length
+    ? await prisma.material.findMany({ where: { slug: { in: materialSlugs } }, select: { id: true, slug: true } })
+    : [];
+  if (materials.length !== materialSlugs.length) return NextResponse.json({ error: "One or more materials are invalid" }, { status: 400 });
 
   try {
     const p = await prisma.product.create({
       data: {
         ...scalarData(d), slug: await uniqueSlug(d.title), brandId: brand.id,
         variants: { create: variantRows(d) }, images: { create: imageRows(d) },
+        materials: { connect: materials.map((m) => ({ id: m.id })) },
       },
     });
     return NextResponse.json({ id: p.id }, { status: 201 });
