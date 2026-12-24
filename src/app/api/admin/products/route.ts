@@ -2,18 +2,24 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { getSession } from "@/lib/session";
 import { productSchema } from "@/lib/validators/product";
-import { frameFit, templeStamp } from "@/lib/fit";
+import { frameWidthCalc, suggestFit, templeStamp } from "@/lib/fit";
 import { slugify } from "@/lib/format";
 import type { ProductInput } from "@/lib/validators/product";
 
 export function scalarData(d: ProductInput) {
   const m = d.measurements, f = d.flags, x = d.materials;
+  const frameWidth = frameWidthCalc(m.lensWidth, m.bridge);
+  const fit = m.fitMode === "MANUAL" ? m.fit : suggestFit(m);
   return {
     title: d.title, sku: d.sku, price: d.price, originalPrice: d.originalPrice,
     description: d.description, stockQty: d.stockQty,
     ...f,
-    ...m,
-    fit: frameFit(m.frameWidth), stamp: templeStamp(m.lensWidth, m.bridge, m.temple),
+    lensWidth: m.lensWidth,
+    bridge: m.bridge,
+    temple: m.temple,
+    frameWidth,
+    fit,
+    stamp: templeStamp(m.lensWidth, m.bridge, m.temple),
     materialNote: x.note, lensCoating: x.lensCoating,
     hinge: x.hinge, weight: x.weight, gender: x.gender, faceMatch: x.faceMatch,
   };

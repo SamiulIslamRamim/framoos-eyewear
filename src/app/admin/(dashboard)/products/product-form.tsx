@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import type { ProductInput } from "@/lib/validators/product";
-import { frameFit, templeStamp } from "@/lib/fit";
+import { frameWidthCalc, suggestFit, templeStamp, type FitSize } from "@/lib/fit";
 import { toPayload } from "@/lib/product-mappers";
 import { uploadToImageKit } from "@/lib/upload-client";
 import { taka } from "@/lib/format";
@@ -27,7 +27,7 @@ const EMPTY: ProductInput = {
   flags: { isNew: true, isBestSeller: false, isPremium: false, isFeatured: false, isLimitedDrop: false, inStock: true, isPublished: true, freeDelivery: true },
   variants: [{ colorName: "Matte Obsidian", hex: "#000000", imageUrl: "", imageFileId: null, inStock: true }],
   images: [],
-  measurements: { lensWidth: 54, bridge: 20, temple: 147, frameWidth: 143 },
+  measurements: { lensWidth: 54, bridge: 20, temple: 147, frameWidth: 128, fit: "MEDIUM FIT", fitMode: "AUTO" },
   materials: { materialSlugs: [], note: "", lensCoating: "Demo plastic glass", hinge: "", weight: "", gender: "UNISEX", faceMatch: "" },
 };
 
@@ -38,9 +38,12 @@ const FLAGS = [
 ] as const;
 
 const MEASURES = [
-  ["lensWidth", "Lens Width"], ["bridge", "Bridge Width"],
-  ["temple", "Arm / Temple"], ["frameWidth", "Total Frame"],
+  ["lensWidth", "Lens Width"],
+  ["bridge", "Bridge Width"],
+  ["temple", "Arm / Temple"],
 ] as const;
+
+const FIT_OPTIONS: FitSize[] = ["SMALL FIT", "MEDIUM FIT", "LARGE FIT"];
 
 const field = "border-dark-border bg-dark-surface";
 
@@ -64,7 +67,21 @@ export function ProductForm({ brands, materials, initial, id }: { brands: Option
   const [busy, setBusy] = useState(false);
 
   const set = <K extends keyof ProductInput>(k: K, v: ProductInput[K]) => setF((s) => ({ ...s, [k]: v }));
-  const setM = (k: keyof ProductInput["measurements"], v: number) => setF((s) => ({ ...s, measurements: { ...s.measurements, [k]: v } }));
+  const setM = (k: "lensWidth" | "bridge" | "temple" | "frameWidth", v: number) =>
+    setF((s) => {
+      const measurements = { ...s.measurements, [k]: v };
+      measurements.frameWidth = frameWidthCalc(measurements.lensWidth, measurements.bridge);
+      if (measurements.fitMode === "AUTO") measurements.fit = suggestFit(measurements);
+      return { ...s, measurements };
+    });
+  const setFitMode = (mode: "AUTO" | "MANUAL") =>
+    setF((s) => {
+      const measurements = { ...s.measurements, fitMode: mode };
+      if (mode === "AUTO") measurements.fit = suggestFit(measurements);
+      return { ...s, measurements };
+    });
+  const setFitManual = (fit: FitSize) =>
+    setF((s) => ({ ...s, measurements: { ...s.measurements, fit, fitMode: "MANUAL" } }));
   const setX = <K extends keyof ProductInput["materials"]>(k: K, v: ProductInput["materials"][K]) => setF((s) => ({ ...s, materials: { ...s.materials, [k]: v } }));
   const setFlag = (k: keyof ProductInput["flags"], v: boolean) => setF((s) => ({ ...s, flags: { ...s.flags, [k]: v } }));
   const setVariant = (i: number, patch: Partial<ProductInput["variants"][number]>) =>
@@ -103,6 +120,9 @@ export function ProductForm({ brands, materials, initial, id }: { brands: Option
   }
 
   const m = f.measurements;
+  const suggestedFit = suggestFit(m);
+  const effectiveFit = m.fitMode === "MANUAL" ? m.fit : suggestedFit;
+  const calcFrameWidth = frameWidthCalc(m.lensWidth, m.bridge);
   const cur = f.variants[preview] ?? f.variants[0];
 
   return (
@@ -190,10 +210,41 @@ export function ProductForm({ brands, materials, initial, id }: { brands: Option
               <div key={k} className="space-y-1.5"><Label className="text-xs">{label} (mm)</Label>
                 <Input className={`${field} font-mono`} type="number" value={m[k]} onChange={(e) => setM(k, Number(e.target.value))} /></div>
             ))}
+            <div className="space-y-1.5">
+              <Label className="text-xs">Frame Width (mm)</Label>
+              <Input className={`${field} font-mono`} type="number" value={calcFrameWidth} readOnly />
+              <p className="text-[10px] text-muted-foreground">Auto: (lens × 2) + bridge</p>
+            </div>
           </div>
-          <div className="flex items-center gap-3 font-mono text-sm">
-            <span className="rounded bg-black px-3 py-1.5 text-neon">{templeStamp(m.lensWidth, m.bridge, m.temple)}</span>
-            <span className="rounded border border-neon/40 px-3 py-1.5 text-xs text-neon">FIT: {frameFit(m.frameWidth)}</span>
+
+          <div className="space-y-3 rounded-lg border border-dark-border bg-dark-surface p-3">
+            <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
+              <span className="rounded bg-black px-3 py-1.5 text-neon">{templeStamp(m.lensWidth, m.bridge, m.temple)}</span>
+              <span className="rounded border border-neon/40 px-3 py-1.5 text-xs text-neon">SUGGESTED: {suggestedFit}</span>
+              <span className="rounded border border-dark-border px-3 py-1.5 text-xs text-gray-300">FRAME WIDTH: {calcFrameWidth} mm</span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Fit Mode</Label>
+                <Select value={m.fitMode} onValueChange={(v) => setFitMode(v as "AUTO" | "MANUAL")}>
+                  <SelectTrigger className={field}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="AUTO">Auto (use suggestion)</SelectItem>
+                    <SelectItem value="MANUAL">Manual override</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Fit Size {m.fitMode === "AUTO" ? "(auto)" : "(manual)"}</Label>
+                <Select value={effectiveFit} onValueChange={(v) => setFitManual(v as FitSize)} disabled={m.fitMode === "AUTO"}>
+                  <SelectTrigger className={field}><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {FIT_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+            <p className="text-[11px] text-muted-foreground">Auto uses lens width as the main signal and bridge + temple to catch edge cases. Use manual override for unusual frame shapes.</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2">
@@ -272,7 +323,7 @@ export function ProductForm({ brands, materials, initial, id }: { brands: Option
             <div className="space-y-2 p-4">
               <p className="text-xs text-brand-muted">{f.brand || "Brand"}</p>
               <h3 className="font-bold">{f.title || "FRAMOOS Frame"}</h3>
-              <p className="font-mono text-xs text-brand-muted">{templeStamp(m.lensWidth, m.bridge, m.temple)} · {frameFit(m.frameWidth)}</p>
+              <p className="font-mono text-xs text-brand-muted">{templeStamp(m.lensWidth, m.bridge, m.temple)} · {effectiveFit}</p>
               <div className="flex items-baseline gap-2">
                 <span className="text-lg font-extrabold">{taka(f.price)}</span>
                 {f.originalPrice ? <span className="text-sm text-brand-muted line-through">{taka(f.originalPrice)}</span> : null}

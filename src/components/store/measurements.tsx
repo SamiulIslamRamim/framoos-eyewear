@@ -1,5 +1,7 @@
+"use client";
 import type { ProductDetail } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
+import { formatMeasure, useUnit } from "@/stores/unit";
 
 const ICONS: Record<string, React.ReactNode> = {
   lens: <svg className="h-6 w-12" viewBox="0 0 50 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="5" y="4" width="40" height="16" rx="4" strokeDasharray="2 2" /><path d="M8 12H42M8 12l4-3M8 12l4 3M42 12l-4-3M42 12l-4 3" /></svg>,
@@ -9,11 +11,14 @@ const ICONS: Record<string, React.ReactNode> = {
 };
 
 export function Measurements({ p }: { p: ProductDetail }) {
+  const unit = useUnit((s) => s.unit);
+  const setUnit = useUnit((s) => s.setUnit);
+  const fmt = (mm: number) => formatMeasure(mm, unit);
   const tiles = [
-    ["lens", "Lens Width", `${p.lensWidth} mm`],
-    ["bridge", "Bridge", `${p.bridge} mm`],
-    ["arm", "Arm Length", `${p.temple} mm`],
-    ["frame", "Frame Width", `${p.frameWidth} mm`],
+    ["lens", "Lens Width", fmt(p.lensWidth)],
+    ["bridge", "Bridge", fmt(p.bridge)],
+    ["arm", "Arm Length", fmt(p.temple)],
+    ["frame", "Frame Width", fmt(p.frameWidth)],
   ];
   const row = (k: string, v?: string) => v ? <p><span className="font-bold text-brand-dark">{k}:</span> {v}</p> : null;
 
@@ -25,7 +30,13 @@ export function Measurements({ p }: { p: ProductDetail }) {
             <h2 className="text-xl font-extrabold uppercase sm:text-2xl">Frame Measurements</h2>
             <p className="text-xs text-brand-muted">Refer to the measurements below for accurate framing size fit.</p>
           </div>
-          <span className="inline-block rounded-md bg-brand-dark px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-widest text-white">DETECTED SIZE: {p.fit.replace(" FIT", "")}</span>
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="inline-flex rounded-lg border border-brand-border bg-white p-1 text-[11px] font-bold">
+              <button type="button" onClick={() => setUnit("mm")} className={cn("rounded-md px-3 py-1.5 transition", unit === "mm" ? "bg-brand-dark text-white" : "text-brand-muted hover:text-brand-dark")}>MM</button>
+              <button type="button" onClick={() => setUnit("in")} className={cn("rounded-md px-3 py-1.5 transition", unit === "in" ? "bg-brand-dark text-white" : "text-brand-muted hover:text-brand-dark")}>INCH</button>
+            </div>
+            <span className="inline-block rounded-md bg-brand-dark px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-widest text-white">DETECTED SIZE: {p.fit.replace(" FIT", "")}</span>
+          </div>
         </div>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {tiles.map(([k, label, val]) => (
@@ -44,7 +55,7 @@ export function Measurements({ p }: { p: ProductDetail }) {
         <div className="space-y-2 text-sm leading-relaxed text-brand-muted">
           <p><span className="font-extrabold text-brand-dark">Frame Name:</span> FRAMOOS° {p.title}</p>
           {row("Model", p.sku)}
-          <p><span className="font-bold text-brand-dark">Measurements:</span> Lens Width: {p.lensWidth}mm | Bridge: {p.bridge}mm | Temple: {p.temple}mm | Frame Width: {p.frameWidth}mm</p>
+          <p><span className="font-bold text-brand-dark">Measurements:</span> Lens Width: {fmt(p.lensWidth)} | Bridge: {fmt(p.bridge)} | Temple: {fmt(p.temple)} | Frame Width: {fmt(p.frameWidth)}</p>
           {row("Frame Material", p.material)}{row("Glass / Lens", p.lensCoating)}{row("Hinge", p.hinge)}{row("Weight", p.weight)}
           {row("Best for", p.faceMatch)}
           {p.description && <p className="pt-2">{p.description}</p>}

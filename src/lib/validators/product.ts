@@ -24,7 +24,14 @@ export const productSchema = z.object({
     }))
     .min(1).max(12),
   images: z.array(z.object({ url: z.string().url(), fileId: z.string().nullable().default(null) })).max(10).default([]),
-  measurements: z.object({ lensWidth: mm, bridge: mm, temple: mm, frameWidth: mm }),
+  measurements: z.object({
+    lensWidth: mm,
+    bridge: mm,
+    temple: mm,
+    frameWidth: mm,
+    fit: z.enum(["SMALL FIT", "MEDIUM FIT", "LARGE FIT"]).default("MEDIUM FIT"),
+    fitMode: z.enum(["AUTO", "MANUAL"]).default("AUTO"),
+  }),
   materials: z.object({
     materialSlugs: z.array(z.string().trim().min(1)).default([]),
     note: z.string().max(120).default(""),

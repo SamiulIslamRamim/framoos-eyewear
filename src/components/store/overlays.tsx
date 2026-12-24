@@ -13,6 +13,7 @@ import type { ProductCardData } from "@/lib/catalog";
 import { cartSubtotal, lineTotal, useCart } from "@/stores/cart";
 import { useUI } from "@/stores/ui";
 import { useWishlist } from "@/stores/wishlist";
+import { formatMeasure, useUnit } from "@/stores/unit";
 
 export function Overlays() {
   return (<><SearchModal /><QuickView /><WishlistModal /><CartDrawer /></>);
