@@ -168,7 +168,7 @@ function CartDrawer() {
 
   return (
     <Sheet open={open} onOpenChange={(o) => set({ cartOpen: o })}>
-      <SheetContent side="right" className="flex w-[min(100vw,28rem)] max-w-[calc(100vw-0.5rem)] flex-col gap-0 p-4 sm:max-w-md sm:p-6">
+      <SheetContent side="right" className="flex h-dvh w-[min(100vw,28rem)] max-w-[calc(100vw-0.5rem)] flex-col gap-0 overflow-hidden p-4 sm:max-w-md sm:p-6">
         <SheetHeader className="border-b border-brand-border p-0 pb-4 pr-10">
           <SheetTitle className="font-mono text-base font-extrabold sm:text-lg">Your Shopping Bag</SheetTitle>
         </SheetHeader>
@@ -185,7 +185,7 @@ function CartDrawer() {
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-gray-200"><div className="h-full bg-accent-neon transition-all duration-500" style={{ width: `${pct}%` }} /></div>
         </div>
-        <div className="flex-1 space-y-4 overflow-y-auto overflow-x-hidden pr-1">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overflow-x-hidden pr-1">
           {!items.length && <p className="py-12 text-center font-mono text-xs text-brand-muted">Your shopping bag is empty.</p>}
           {items.map((i) => (
             <div key={i.key} className="flex gap-3">
@@ -211,13 +211,13 @@ function CartDrawer() {
             </div>
           ))}
         </div>
-        <div className="space-y-3 border-t border-brand-border pt-4 font-mono text-xs sm:space-y-4 sm:pt-6">
+        <div className="mt-auto shrink-0 space-y-3 border-t border-brand-border bg-white pt-4 font-mono text-xs sm:space-y-4 sm:pt-6">
           <div className="flex justify-between text-sm font-bold"><span>Subtotal</span><span>{taka(subtotal)}</span></div>
           <p className="text-[10px] leading-relaxed text-brand-muted">
             {hasFreeDelivery ? "Delivery is free for this order." : "Delivery calculated at checkout."}
           </p>
           <Link href="/checkout" onClick={() => set({ cartOpen: false })} aria-disabled={!items.length}
-            className={`block rounded-full bg-brand-dark py-3.5 text-center font-bold uppercase text-white hover:bg-black sm:py-4 ${!items.length ? "pointer-events-none opacity-50" : ""}`}>
+            className={`block w-full rounded-full bg-brand-dark py-3.5 text-center font-bold uppercase text-white hover:bg-black sm:py-4 ${!items.length ? "pointer-events-none opacity-50" : ""}`}>
             Proceed to Checkout
           </Link>
         </div>

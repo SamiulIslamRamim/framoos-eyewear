@@ -39,22 +39,22 @@ export function Navbar() {
 
   return (
     <header className="glass-nav sticky top-0 z-40 border-b border-brand-border">
-      <div className="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <Link href="/" className="group flex items-center gap-3">
-        <div className="rounded-3xl bg-brand-dark p-2">
-          <Image
-            src={fLogo}
-            alt="FRAMOOS logo"
-            className="size-10 object-contain transition group-hover:rotate-6 group-hover:scale-105"
-          />
-        </div>
-          <div className="flex flex-col">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-3 px-4 sm:h-20 sm:px-6 lg:px-8">
+        <Link href="/" className="group flex min-w-0 items-center gap-2 sm:gap-3">
+          <div className="shrink-0 rounded-2xl bg-brand-dark p-1.5 sm:rounded-3xl sm:p-2">
+            <Image
+              src={fLogo}
+              alt="FRAMOOS logo"
+              className="size-8 object-contain transition group-hover:rotate-6 group-hover:scale-105 sm:size-10"
+            />
+          </div>
+          <div className="flex min-w-0 flex-col">
             <Image
               src={framoosLogo}
               alt="FRAMOOS"
-              className="h-7 w-auto object-contain"
+              className="h-5 w-auto max-w-[120px] object-contain sm:h-7 sm:max-w-none"
             />
-            <span className="-mt-1 font-mono text-[10px] font-bold uppercase tracking-widest text-brand-muted pl-0.5">eyewear for you</span>
+            <span className="-mt-0.5 hidden font-mono text-[10px] font-bold uppercase tracking-widest text-brand-muted pl-0.5 min-[380px]:block">eyewear for you</span>
           </div>
         </Link>
 
@@ -68,26 +68,26 @@ export function Navbar() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-1.5 sm:gap-2.5">
+        <div className="flex shrink-0 items-center gap-1 sm:gap-2.5">
           <button onClick={() => set({ searchOpen: true })}
             className="hidden items-center gap-2 rounded-full border border-brand-border bg-brand-offwhite px-4 py-2 text-xs text-brand-muted transition hover:bg-brand-gray sm:flex">
             <Search className="size-4 text-brand-dark" /> Search frames...
             <kbd className="rounded border border-brand-border bg-white px-1.5 py-0.5 text-[10px] font-bold text-brand-dark">⌘K</kbd>
           </button>
-          <button onClick={() => set({ searchOpen: true })} className={cn(icon, "sm:hidden")} title="Search" aria-label="Search">
+          <button onClick={() => set({ searchOpen: true })} className={cn(icon, "p-2 sm:hidden sm:p-2.5")} title="Search" aria-label="Search">
             <Search className="size-4" />
           </button>
-          <button onClick={() => set({ wishlistOpen: true })} className={icon} title="Favorites" aria-label="Favorites">
+          <button onClick={() => set({ wishlistOpen: true })} className={cn(icon, "p-2 sm:p-2.5")} title="Favorites" aria-label="Favorites">
             <Heart className="size-4" />
             {wishCount > 0 && <span className={cn(badge, "bg-accent-pink")}>{wishCount}</span>}
           </button>
           <button onClick={() => set({ cartOpen: true })}
-            className="flex items-center gap-1.5 rounded-full bg-brand-dark px-3 py-2 font-mono text-xs font-bold uppercase tracking-wider text-white transition hover:bg-black sm:gap-2 sm:px-5 sm:py-2.5">
+            className="flex items-center gap-1 rounded-full bg-brand-dark px-2.5 py-2 font-mono text-xs font-bold uppercase tracking-wider text-white transition hover:bg-black sm:gap-2 sm:px-5 sm:py-2.5">
             <ShoppingBag className="size-4 text-accent-lime" />
             <span className="hidden sm:inline">Bag</span>
             <span className="rounded-full bg-accent-neon px-1.5 py-0.5 text-[10px] font-extrabold sm:px-2 sm:text-[11px]">{cartCount}</span>
           </button>
-          <button onClick={() => setOpen(!open)} className="rounded-2xl border border-brand-border bg-brand-gray p-2.5 md:hidden" aria-label="Menu">
+          <button onClick={() => setOpen(!open)} className="rounded-2xl border border-brand-border bg-brand-gray p-2 md:hidden sm:p-2.5" aria-label="Menu">
             <Menu className="size-5" />
           </button>
         </div>

@@ -6,13 +6,13 @@ import { StoreHydrator } from "@/components/store/store-hydrator";
 
 export default function StoreLayout({ children }: { children: React.ReactNode }) {
   return (
-    <>
+    <div className="overflow-x-hidden">
       <StoreHydrator />
       <Marquee />
       <Navbar />
-      <main>{children}</main>
+      <main className="overflow-x-hidden">{children}</main>
       <Footer />
       <Overlays />
-    </>
+    </div>
   );
 }
