@@ -50,6 +50,7 @@ export function InventoryTable({ rows }: { rows: Row[] }) {
                   <Badge variant={r.inStock ? "default" : "destructive"}>{r.inStock ? "IN STOCK" : "OUT"}</Badge>
                 </td>
                 <td className="space-x-2 px-4 py-2 text-right">
+                  <Button asChild size="sm" variant="outline" className="border-dark-border bg-transparent"><Link href={`/admin/subscribers?product=${r.id}`}>Notify</Link></Button>
                   <Button asChild size="sm" variant="outline" className="border-dark-border bg-transparent"><Link href={`/admin/products/${r.id}`}>Edit</Link></Button>
                   <Button size="sm" variant="ghost" className="text-red-400" onClick={() => remove(r)}>Delete</Button>
                 </td>

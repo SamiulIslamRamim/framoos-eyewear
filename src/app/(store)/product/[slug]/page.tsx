@@ -1,10 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { getLensOptions, getProductBySlug, getRelated } from "@/lib/catalog";
+import { getProductBySlug, getRelated } from "@/lib/catalog";
 import { PdpMain } from "@/components/store/pdp-main";
-import { LensGuide } from "@/components/store/lens-guide";
-import { PrescriptionForm } from "@/components/store/prescription-form";
 import { Measurements } from "@/components/store/measurements";
 import { ProductCard } from "@/components/store/product-card";
 
@@ -19,7 +17,7 @@ export async function generateMetadata({ params }: Ctx): Promise<Metadata> {
 export default async function ProductPage({ params }: Ctx) {
   const p = await getProductBySlug((await params).slug);
   if (!p) notFound();
-  const [lens, related] = await Promise.all([getLensOptions(), getRelated(p.id, p.brand)]);
+  const related = await getRelated(p.id, p.brand);
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-20 sm:px-6 lg:px-8">
@@ -29,10 +27,7 @@ export default async function ProductPage({ params }: Ctx) {
         <span className="font-semibold text-brand-dark">{p.title}</span>
       </nav>
 
-      <PdpMain p={p}>
-        <LensGuide data={lens} />
-        <PrescriptionForm productId={p.id} />
-      </PdpMain>
+      <PdpMain p={p} />
 
       <Measurements p={p} />
 

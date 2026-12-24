@@ -3,8 +3,8 @@ import { persist, createJSONStorage } from "zustand/middleware";
 
 export type CartItem = {
   key: string; productId: string; slug: string; title: string; brand: string; image: string;
-  colorName: string; price: number; qty: number;
-  lensType?: string; lensPower?: string; lensPrice?: number; // filled in Module 4
+  colorName: string; price: number; qty: number; freeDelivery?: boolean;
+  lensType?: string; lensPower?: string; lensPrice?: number;
 };
 type NewItem = Omit<CartItem, "key" | "qty">;
 type S = { items: CartItem[]; add: (i: NewItem, qty?: number) => void; setQty: (key: string, qty: number) => void; remove: (key: string) => void; clear: () => void };

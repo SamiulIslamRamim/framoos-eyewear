@@ -7,12 +7,13 @@ import { cn } from "@/lib/utils";
 import { taka } from "@/lib/format";
 import { img } from "@/lib/img";
 import type { ProductDetail } from "@/lib/catalog";
-import { toggleWish } from "@/lib/store-actions";
+import { addToBag, toggleWish } from "@/lib/store-actions";
+import { useUI } from "@/stores/ui";
 import { useWishlist } from "@/stores/wishlist";
 
 type Slide = { url: string; variantIndex: number };
 
-export function PdpMain({ p, children }: { p: ProductDetail; children: React.ReactNode }) {
+export function PdpMain({ p, children }: { p: ProductDetail; children?: React.ReactNode }) {
   const router = useRouter();
   const [ci, setCi] = useState(0);
   const [gi, setGi] = useState(0);
@@ -89,9 +90,15 @@ export function PdpMain({ p, children }: { p: ProductDetail; children: React.Rea
 
   const buyNow = () => {
     const color = v?.colorName ?? p.variants[0]?.colorName ?? "";
-    if (!p.inStock || !color) return;
+    if (!p.inStock || !color || v?.inStock === false) return;
     const params = new URLSearchParams({ buy: p.slug, color });
     router.push(`/checkout?${params.toString()}`);
+  };
+
+  const addToCart = () => {
+    if (!p.inStock || v?.inStock === false) return;
+    addToBag(p, ci);
+    useUI.getState().set({ cartOpen: true });
   };
 
   return (
@@ -190,11 +197,16 @@ export function PdpMain({ p, children }: { p: ProductDetail; children: React.Rea
           <p className="text-[11px] text-brand-muted">Swipe images to see other colors — the selected color updates automatically.</p>
         </div>
 
-        <div className="border-b border-brand-border pb-6">
-          <button disabled={!p.inStock || v?.inStock === false} onClick={buyNow}
+        <div className="space-y-3 border-b border-brand-border pb-6">
+          <button disabled={!p.inStock || v?.inStock === false} onClick={addToCart}
             className="w-full rounded-2xl bg-brand-dark py-4 text-sm font-bold text-white transition hover:bg-black disabled:opacity-50">
-            {!p.inStock ? "Sold Out" : v?.inStock === false ? "Selected Color Unavailable" : `Buy Frame Now (${taka(p.price)})`}
+            {!p.inStock ? "Sold Out" : v?.inStock === false ? "Selected Color Unavailable" : "Add to Bag"}
           </button>
+          <button disabled={!p.inStock || v?.inStock === false} onClick={buyNow}
+            className="w-full rounded-2xl border border-brand-dark bg-white py-4 text-sm font-bold text-brand-dark transition hover:bg-brand-offwhite disabled:opacity-50">
+            {`Buy Now — ${taka(p.price)}`}
+          </button>
+          <p className="text-center text-[11px] text-brand-muted">Want different colors? Add each color to your bag, then checkout together.</p>
         </div>
 
         {children}

@@ -12,7 +12,7 @@ export const productSchema = z.object({
   stockQty: z.coerce.number().int().min(0).default(0),
   flags: z.object({
     isNew: z.boolean(), isBestSeller: z.boolean(), isPremium: z.boolean(), isFeatured: z.boolean(),
-    isLimitedDrop: z.boolean(), inStock: z.boolean(), isPublished: z.boolean(),
+    isLimitedDrop: z.boolean(), inStock: z.boolean(), isPublished: z.boolean(), freeDelivery: z.boolean().default(false),
   }),
   variants: z
     .array(z.object({
@@ -24,7 +24,7 @@ export const productSchema = z.object({
     }))
     .min(1).max(12),
   images: z.array(z.object({ url: z.string().url(), fileId: z.string().nullable().default(null) })).max(10).default([]),
-  measurements: z.object({ lensWidth: mm, lensHeight: mm, bridge: mm, temple: mm, frameWidth: mm }),
+  measurements: z.object({ lensWidth: mm, bridge: mm, temple: mm, frameWidth: mm }),
   materials: z.object({
     materialSlugs: z.array(z.string().trim().min(1)).default([]),
     note: z.string().max(120).default(""),

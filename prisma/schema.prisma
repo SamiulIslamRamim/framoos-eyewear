@@ -86,12 +86,12 @@ model Product {
   isPremium    Boolean @default(false)
   isFeatured   Boolean @default(false) // Spotlight drop
   isLimitedDrop Boolean @default(false)
-  inStock      Boolean @default(true)
-  isPublished  Boolean @default(true)
+  inStock       Boolean @default(true)
+  isPublished   Boolean @default(true)
+  freeDelivery  Boolean @default(false)
 
   // measurements (admin Section 4) — mm
   lensWidth  Int
-  lensHeight Int
   bridge     Int
   temple     Int
   frameWidth Int
@@ -214,7 +214,7 @@ model Prescription {
   productId    String?
   productTitle String     @default("")
   whatsapp     String
-  email        String
+  email        String?
   cardUrl      String? // private ImageKit file
   cardFileId   String?
   rightSph     String?
@@ -233,7 +233,8 @@ model Prescription {
 model ContactMessage {
   id        String   @id @default(cuid())
   name      String
-  email     String
+  whatsapp  String   @default("")
+  email     String?
   topic     String   @default("")
   message   String
   handled   Boolean  @default(false)
@@ -244,7 +245,8 @@ model ContactMessage {
 
 model Subscriber {
   id        String   @id @default(cuid())
-  email     String   @unique
+  whatsapp  String   @unique
+  email     String?
   createdAt DateTime @default(now())
 
   @@map("subscribers")

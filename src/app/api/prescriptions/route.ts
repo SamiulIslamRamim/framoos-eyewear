@@ -11,7 +11,7 @@ const MAX_BYTES = 4 * 1024 * 1024;
 const opt = z.string().trim().max(12).optional();
 const schema = z.object({
   whatsapp: z.string().trim().regex(/^\+?[0-9\s-]{8,18}$/, "Enter a valid WhatsApp number"),
-  email: z.string().trim().email(),
+  email: z.string().trim().email().optional().or(z.literal("")),
   mode: z.enum(["upload", "manual"]),
   productId: z.string().optional(),
   rightSph: opt, rightCyl: opt, rightAxis: opt, leftSph: opt, leftCyl: opt, leftAxis: opt, pd: opt,
@@ -56,17 +56,18 @@ export async function POST(req: Request) {
   const product = d.productId ? await prisma.product.findUnique({ where: { id: d.productId }, select: { title: true } }) : null;
 
   try {
-    await prisma.prescription.create({
+    const rx = await prisma.prescription.create({
       data: {
-        whatsapp: d.whatsapp, email: d.email, productId: d.productId, productTitle: product?.title ?? "",
+        whatsapp: d.whatsapp, email: d.email || null, productId: d.productId, productTitle: product?.title ?? "",
         cardUrl: card?.url, cardFileId: card?.fileId,
         rightSph: d.rightSph, rightCyl: d.rightCyl, rightAxis: d.rightAxis,
         leftSph: d.leftSph, leftCyl: d.leftCyl, leftAxis: d.leftAxis, pd: d.pd,
       },
+      select: { id: true },
     });
+    return NextResponse.json({ ok: true, id: rx.id }, { status: 201 });
   } catch (e) {
     if (card) await deleteImages([card.fileId]);
     throw e;
   }
-  return NextResponse.json({ ok: true }, { status: 201 });
 }

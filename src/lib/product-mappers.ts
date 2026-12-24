@@ -10,14 +10,14 @@ export function productToInput(p: ProductFull): ProductInput {
     description: p.description, stockQty: p.stockQty,
     flags: {
       isNew: p.isNew, isBestSeller: p.isBestSeller, isPremium: p.isPremium, isFeatured: p.isFeatured,
-      isLimitedDrop: p.isLimitedDrop, inStock: p.inStock, isPublished: p.isPublished,
+      isLimitedDrop: p.isLimitedDrop, inStock: p.inStock, isPublished: p.isPublished, freeDelivery: (p as { freeDelivery?: boolean }).freeDelivery ?? false,
     },
     variants: [...p.variants].sort((a, b) => a.position - b.position).map((v) => ({
       colorName: v.colorName, hex: v.hex, imageUrl: v.imageUrl, imageFileId: v.imageFileId, inStock: v.inStock ?? true,
     })),
     images: [...p.images].sort((a, b) => a.position - b.position).map((i) => ({ url: i.url, fileId: i.fileId })),
     measurements: {
-      lensWidth: p.lensWidth, lensHeight: p.lensHeight, bridge: p.bridge, temple: p.temple, frameWidth: p.frameWidth,
+      lensWidth: p.lensWidth, bridge: p.bridge, temple: p.temple, frameWidth: p.frameWidth,
     },
     materials: {
       materialSlugs: p.materials.map((m) => m.slug),

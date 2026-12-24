@@ -20,7 +20,7 @@ export async function createOrder(d: OrderInput) {
     if (!v) throw new OrderError(`${p.title}: the selected color is no longer available.`);
     if (v.inStock === false) throw new OrderError(`${p.title}: ${v.colorName} is currently unavailable.`);
     need.set(p.id, (need.get(p.id) ?? 0) + i.qty);
-    return { p, v, qty: i.qty };
+    return { p, v, qty: i.qty, prescription: i.prescription };
   });
 
   for (const [id, q] of need) {
@@ -30,7 +30,8 @@ export async function createOrder(d: OrderInput) {
   }
 
   const subtotal = lines.reduce((s, l) => s + l.p.price * l.qty, 0);
-  const fee = deliveryFee(d.zone, subtotal);
+  const hasFreeDelivery = lines.some((l) => (l.p as { freeDelivery?: boolean }).freeDelivery);
+  const fee = hasFreeDelivery ? 0 : deliveryFee(d.zone, subtotal);
 
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
@@ -43,7 +44,7 @@ export async function createOrder(d: OrderInput) {
           });
           if (r.count !== 1) throw new OrderError(`${byId.get(id)!.title} just sold out. Please review your bag.`);
         }
-        return tx.order.create({
+        const order = await tx.order.create({
           data: {
             orderNo: newOrderNo(),
             name: d.name, phone: normalizeBdPhone(d.phone)!, email: d.email || null,
@@ -56,8 +57,43 @@ export async function createOrder(d: OrderInput) {
               })),
             },
           },
-          select: { orderNo: true, total: true },
+          include: { items: true },
         });
+
+        // Attach prescriptions per item (supports different prescriptions per frame)
+        for (let idx = 0; idx < lines.length; idx++) {
+          const line = lines[idx];
+          const item = order.items[idx];
+          const rx = line.prescription;
+          if (!rx || !item) continue;
+          if (rx.mode === "upload" && rx.prescriptionId) {
+            await tx.prescription.updateMany({
+              where: { id: rx.prescriptionId, orderItemId: null },
+              data: { orderItemId: item.id, productId: line.p.id, productTitle: line.p.title, whatsapp: rx.whatsapp || normalizeBdPhone(d.phone) || "" },
+            });
+          } else if (rx.mode === "manual") {
+            const hasAny = [rx.rightSph, rx.rightCyl, rx.rightAxis, rx.leftSph, rx.leftCyl, rx.leftAxis, rx.pd].some((v) => (v ?? "").trim());
+            if (!hasAny) continue;
+            await tx.prescription.create({
+              data: {
+                orderItemId: item.id,
+                productId: line.p.id,
+                productTitle: line.p.title,
+                whatsapp: rx.whatsapp || normalizeBdPhone(d.phone) || d.phone,
+                email: d.email || null,
+                rightSph: rx.rightSph?.trim() || null,
+                rightCyl: rx.rightCyl?.trim() || null,
+                rightAxis: rx.rightAxis?.trim() || null,
+                leftSph: rx.leftSph?.trim() || null,
+                leftCyl: rx.leftCyl?.trim() || null,
+                leftAxis: rx.leftAxis?.trim() || null,
+                pd: rx.pd?.trim() || null,
+              },
+            });
+          }
+        }
+
+        return { orderNo: order.orderNo, total: order.total };
       });
     } catch (e) {
       if ((e as { code?: string }).code === "P2002") continue; // order-number collision: retry

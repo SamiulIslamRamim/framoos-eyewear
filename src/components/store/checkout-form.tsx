@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
-import { Banknote, Truck } from "lucide-react";
+import { Banknote, Truck, Upload } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { SITE } from "@/lib/config";
+import { SITE, waLink } from "@/lib/config";
 import { taka } from "@/lib/format";
 import { img } from "@/lib/img";
 import { deliveryFee, ZONES, type Zone } from "@/lib/pricing";
@@ -14,15 +14,35 @@ import { cartSubtotal, lineTotal, useCart } from "@/stores/cart";
 import type { ProductDetail } from "@/lib/catalog";
 
 const input = "w-full rounded-2xl border border-brand-border bg-white px-4 py-3 text-sm outline-none focus:border-brand-dark";
+const small = "w-full rounded-xl border border-brand-border bg-white px-3 py-2.5 text-xs outline-none focus:border-brand-dark";
 
 const subscribeCartHydration = (onStoreChange: () => void) => useCart.persist.onFinishHydration(onStoreChange);
 const getCartHydrated = () => useCart.persist.hasHydrated();
 const getCartHydratedServer = () => false;
 
-type Props = {
-  directProduct?: ProductDetail | null;
-  initialColor?: string;
+type Props = { directProduct?: ProductDetail | null; initialColor?: string };
+type RxMode = "upload" | "manual";
+type RxState = {
+  enabled: boolean;
+  mode: RxMode;
+  file: File | null;
+  rightSph: string; rightCyl: string; rightAxis: string;
+  leftSph: string; leftCyl: string; leftAxis: string; pd: string;
 };
+const emptyRx = (): RxState => ({ enabled: false, mode: "manual", file: null, rightSph: "", rightCyl: "", rightAxis: "", leftSph: "", leftCyl: "", leftAxis: "", pd: "" });
+
+async function uploadPrescription(file: File, meta: { whatsapp: string; email?: string; productId: string }) {
+  const fd = new FormData();
+  fd.set("mode", "upload");
+  fd.set("whatsapp", meta.whatsapp);
+  if (meta.email) fd.set("email", meta.email);
+  fd.set("productId", meta.productId);
+  fd.set("card", file);
+  const res = await fetch("/api/prescriptions", { method: "POST", body: fd });
+  const j = await res.json().catch(() => null);
+  if (!res.ok || !j?.id) throw new Error(j?.error ?? "Prescription upload failed");
+  return j.id as string;
+}
 
 export function CheckoutForm({ directProduct = null, initialColor }: Props) {
   const router = useRouter();
@@ -40,16 +60,22 @@ export function CheckoutForm({ directProduct = null, initialColor }: Props) {
   }, [directProduct, initialColor]);
 
   const [selectedColor, setSelectedColor] = useState(directInitial);
+  const [rxMap, setRxMap] = useState<Record<string, RxState>>({});
 
   const directVariant = directProduct?.variants.find((v) => v.colorName === selectedColor) ?? directProduct?.variants[0] ?? null;
   const directUnavailable = !!directProduct && (!directProduct.inStock || directVariant?.inStock === false || !selectedColor);
 
-  const orderItems = directProduct
-    ? (directVariant ? [{ productId: directProduct.id, colorName: directVariant.colorName, qty: 1 }] : [])
-    : items.map((i) => ({ productId: i.productId, colorName: i.colorName, qty: i.qty }));
+  const lineItems = directProduct
+    ? (directVariant ? [{ key: `direct:${directProduct.id}:${directVariant.colorName}`, productId: directProduct.id, title: directProduct.title, colorName: directVariant.colorName, qty: 1, price: directProduct.price, image: directVariant.imageUrl, freeDelivery: directProduct.freeDelivery ?? false }] : [])
+    : items.map((i) => ({ key: i.key, productId: i.productId, title: i.title, colorName: i.colorName, qty: i.qty, price: i.price + (i.lensPrice ?? 0), image: i.image, freeDelivery: i.freeDelivery ?? false }));
 
-  const subtotal = directProduct ? (directProduct.price ?? 0) : cartSubtotal(items);
-  const fee = deliveryFee(zone, subtotal);
+  const getRx = (key: string) => rxMap[key] ?? emptyRx();
+  const setRx = (key: string, patch: Partial<RxState>) => setRxMap((s) => ({ ...s, [key]: { ...getRx(key), ...patch } }));
+
+  const anyPrescription = lineItems.some((li) => getRx(li.key).enabled);
+  const hasFreeDelivery = lineItems.some((li) => li.freeDelivery);
+  const subtotal = directProduct ? directProduct.price : cartSubtotal(items);
+  const fee = hasFreeDelivery ? 0 : deliveryFee(zone, subtotal);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -57,17 +83,51 @@ export function CheckoutForm({ directProduct = null, initialColor }: Props) {
       if (!selectedColor) return toast.error("Please select a color.");
       if (directUnavailable) return toast.error("This color is not available.");
     }
-    if (!orderItems.length) return toast.error("Your bag is empty.");
+    if (!lineItems.length) return toast.error("Your bag is empty.");
 
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
+    const whatsapp = f.phone?.trim(); // primary contact
+    if (!whatsapp) return toast.error("Mobile/WhatsApp number is required.");
+
+    // validate prescriptions
+    for (const li of lineItems) {
+      const rx = getRx(li.key);
+      if (!rx.enabled) continue;
+      if (rx.mode === "upload" && !rx.file) return toast.error(`Please upload prescription for ${li.title} (${li.colorName}).`);
+      if (rx.mode === "manual") {
+        const hasAny = [rx.rightSph, rx.rightCyl, rx.rightAxis, rx.leftSph, rx.leftCyl, rx.leftAxis, rx.pd].some((v) => v.trim());
+        if (!hasAny) return toast.error(`Enter prescription values for ${li.title} (${li.colorName}).`);
+      }
+    }
+
     setLoading(true);
     try {
+      // upload prescription files first
+      const itemsPayload = [];
+      for (const li of lineItems) {
+        const rx = getRx(li.key);
+        let prescription: Record<string, string> | undefined;
+        if (rx.enabled) {
+          if (rx.mode === "upload" && rx.file) {
+            const prescriptionId = await uploadPrescription(rx.file, { whatsapp, email: f.email, productId: li.productId });
+            prescription = { mode: "upload", prescriptionId, whatsapp };
+          } else {
+            prescription = {
+              mode: "manual", whatsapp,
+              rightSph: rx.rightSph, rightCyl: rx.rightCyl, rightAxis: rx.rightAxis,
+              leftSph: rx.leftSph, leftCyl: rx.leftCyl, leftAxis: rx.leftAxis, pd: rx.pd,
+            };
+          }
+        }
+        itemsPayload.push({ productId: li.productId, colorName: li.colorName, qty: li.qty, ...(prescription ? { prescription } : {}) });
+      }
+
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: f.name, phone: f.phone, email: f.email, zone, address: f.address, area: f.area, note: f.note,
-          items: orderItems,
+          name: f.name, phone: f.phone, email: f.email || "", zone, address: f.address, area: f.area, note: f.note,
+          items: itemsPayload,
         }),
       });
       const j = await res.json().catch(() => null);
@@ -76,9 +136,15 @@ export function CheckoutForm({ directProduct = null, initialColor }: Props) {
         return;
       }
       if (!directProduct) clear();
+
+      // Open WhatsApp with ready message for FRAMOOS to receive
+      const summary = lineItems.map((li) => `- ${li.title} (${li.colorName}) x${li.qty}${getRx(li.key).enabled ? " [Prescription attached]" : ""}`).join("\n");
+      const msg = `Hello FRAMOOS, I placed an order.\nOrder: ${j.orderNo}\nName: ${f.name}\nPhone: ${f.phone}\nAddress: ${f.address}, ${f.area}\nZone: ${zone}\n\nItems:\n${summary}\n\nTotal: ${taka(subtotal + fee)}${anyPrescription ? "\n\nI submitted prescription for fitting quote." : ""}`;
+      window.open(waLink(msg), "_blank");
+
       router.push(`/order/success?no=${encodeURIComponent(j.orderNo)}`);
-    } catch {
-      toast.error("Something went wrong. Please try again.");
+    } catch (err) {
+      toast.error((err as Error).message || "Something went wrong. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -99,7 +165,11 @@ export function CheckoutForm({ directProduct = null, initialColor }: Props) {
           <div className="rounded-3xl border border-brand-border bg-brand-offwhite p-5">
             <p className="font-mono text-[11px] font-bold uppercase tracking-widest text-brand-muted">Buying now</p>
             <div className="mt-4 flex gap-4">
-              <img src={img((directVariant?.imageUrl || directProduct.variants[0]?.imageUrl || ""), 220)} alt="" className="size-24 rounded-2xl border border-brand-border bg-white object-contain" />
+              {(directVariant?.imageUrl || directProduct.variants[0]?.imageUrl) ? (
+                <img src={img((directVariant?.imageUrl || directProduct.variants[0]?.imageUrl || ""), 220)} alt="" className="size-24 rounded-2xl border border-brand-border bg-white object-contain" />
+              ) : (
+                <div className="size-24 shrink-0 rounded-2xl border border-brand-border bg-brand-gray" aria-hidden="true" />
+              )}
               <div className="min-w-0 flex-1">
                 <p className="text-lg font-extrabold">{directProduct.title}</p>
                 <p className="font-mono text-xs text-brand-muted">{directProduct.brand} · {taka(directProduct.price)}</p>
@@ -110,20 +180,10 @@ export function CheckoutForm({ directProduct = null, initialColor }: Props) {
                       const unavailable = !directProduct.inStock || v.inStock === false;
                       const selected = selectedColor === v.colorName;
                       return (
-                        <button
-                          key={v.colorName}
-                          type="button"
-                          disabled={unavailable}
-                          onClick={() => setSelectedColor(v.colorName)}
+                        <button key={v.colorName} type="button" disabled={unavailable} onClick={() => setSelectedColor(v.colorName)}
                           title={unavailable ? `${v.colorName} (Unavailable)` : v.colorName}
-                          className={cn(
-                            "relative size-10 rounded-full border border-brand-border transition",
-                            selected && "ring-2 ring-brand-dark ring-offset-2",
-                            unavailable && "cursor-not-allowed opacity-35"
-                          )}
-                          style={{ background: v.hex }}
-                          aria-label={v.colorName}
-                        >
+                          className={cn("relative size-10 rounded-full border border-brand-border transition", selected && "ring-2 ring-brand-dark ring-offset-2", unavailable && "cursor-not-allowed opacity-35")}
+                          style={{ background: v.hex }} aria-label={v.colorName}>
                           {unavailable && <span className="pointer-events-none absolute inset-x-1 top-1/2 h-px -translate-y-1/2 rotate-45 bg-brand-dark/70" />}
                         </button>
                       );
@@ -142,7 +202,7 @@ export function CheckoutForm({ directProduct = null, initialColor }: Props) {
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="space-y-1.5 text-xs font-bold uppercase">Full Name *
             <input name="name" required autoComplete="name" className={cn(input, "font-normal normal-case")} /></label>
-          <label className="space-y-1.5 text-xs font-bold uppercase">Mobile Number *
+          <label className="space-y-1.5 text-xs font-bold uppercase">WhatsApp / Mobile Number *
             <input name="phone" required type="tel" autoComplete="tel" placeholder="01XXXXXXXXX" className={cn(input, "font-normal normal-case")} /></label>
         </div>
         <label className="block space-y-1.5 text-xs font-bold uppercase">Email <span className="font-normal normal-case text-brand-muted">(optional)</span>
@@ -166,33 +226,98 @@ export function CheckoutForm({ directProduct = null, initialColor }: Props) {
           <input name="area" required placeholder="e.g. Dhanmondi, Dhaka" className={cn(input, "font-normal normal-case")} /></label>
         <label className="block space-y-1.5 text-xs font-bold uppercase">Order Note <span className="font-normal normal-case text-brand-muted">(optional)</span>
           <input name="note" maxLength={300} className={cn(input, "font-normal normal-case")} /></label>
+
+        {/* Per-item prescription */}
+        <div className="space-y-4 rounded-3xl border border-brand-border bg-white p-5">
+          <div>
+            <h3 className="text-base font-bold">Prescription / Power (Optional)</h3>
+            <p className="text-xs text-brand-muted">Default is unchecked. Add power only for the frame(s) that need it. You can add different prescriptions for different frames.</p>
+          </div>
+          {lineItems.map((li) => {
+            const rx = getRx(li.key);
+            return (
+              <div key={li.key} className="rounded-2xl border border-brand-border bg-brand-offwhite p-4">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    {li.image ? (
+                      <img src={img(li.image, 100)} alt="" className="size-12 rounded-xl border border-brand-border bg-white object-contain" />
+                    ) : (
+                      <div className="size-12 shrink-0 rounded-xl border border-brand-border bg-brand-gray" aria-hidden="true" />
+                    )}
+                    <div>
+                      <p className="text-sm font-bold">{li.title}</p>
+                      <p className="text-[11px] text-brand-muted">{li.colorName} · Qty {li.qty}</p>
+                    </div>
+                  </div>
+                  <label className="flex cursor-pointer items-center gap-2 text-xs font-semibold">
+                    <input type="checkbox" checked={rx.enabled} onChange={(e) => setRx(li.key, { enabled: e.target.checked })} className="size-4 accent-black" />
+                    Add prescription/power
+                  </label>
+                </div>
+
+                {rx.enabled && (
+                  <div className="mt-4 space-y-3 border-t border-brand-border pt-4">
+                    <div className="grid grid-cols-2 gap-2 rounded-xl bg-brand-gray p-1 text-xs font-bold">
+                      {(["upload", "manual"] as const).map((m) => (
+                        <button key={m} type="button" onClick={() => setRx(li.key, { mode: m })}
+                          className={cn("rounded-lg py-2 transition", rx.mode === m ? "bg-white shadow-sm" : "text-brand-muted")}>
+                          {m === "upload" ? "Upload Card Photo" : "Enter Power Manually"}
+                        </button>
+                      ))}
+                    </div>
+
+                    {rx.mode === "upload" ? (
+                      <label className="block cursor-pointer rounded-2xl border-2 border-dashed border-brand-border bg-white p-4 text-center hover:bg-brand-gray">
+                        <Upload className="mx-auto mb-1 size-5 text-brand-muted" />
+                        <p className="text-xs font-medium">{rx.file ? `✓ ${rx.file.name}` : "Click to upload prescription (JPG/PNG/PDF, max 4MB)"}</p>
+                        <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" hidden
+                          onChange={(e) => { const file = e.target.files?.[0]; if (file) setRx(li.key, { file }); }} />
+                      </label>
+                    ) : (
+                      <div className="space-y-2 rounded-2xl border border-brand-border bg-white p-4">
+                        {([ ["Right (OD)", "right"], ["Left (OS)", "left"] ] as const).map(([label, side]) => (
+                          <div key={side} className="grid grid-cols-4 items-center gap-2">
+                            <span className="text-xs font-bold">{label}</span>
+                            {(["Sph", "Cyl", "Axis"] as const).map((k) => {
+                              const key = `${side}${k}` as keyof RxState;
+                              return <input key={k} value={String(rx[key] ?? "")} onChange={(e) => setRx(li.key, { [key]: e.target.value } as Partial<RxState>)} placeholder={k.toUpperCase()} maxLength={12} className={cn(small, "text-center")} />;
+                            })}
+                          </div>
+                        ))}
+                        <label className="grid grid-cols-4 items-center gap-2"><span className="text-xs font-bold">PD (mm)</span>
+                          <input value={rx.pd} onChange={(e) => setRx(li.key, { pd: e.target.value })} placeholder="e.g. 63" maxLength={12} className={cn(small, "col-span-3")} /></label>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
       </div>
 
       <aside className="h-fit space-y-5 rounded-3xl border border-brand-border bg-brand-offwhite p-6 lg:sticky lg:top-28">
         <h2 className="font-mono text-sm font-extrabold uppercase">Order Summary</h2>
         <div className="max-h-72 space-y-3 overflow-y-auto">
-          {directProduct ? (
-            <div className="flex gap-3 text-xs">
-              <img src={img((directVariant?.imageUrl || directProduct.variants[0]?.imageUrl || ""), 120)} alt="" className="size-14 rounded-xl border border-brand-border bg-white object-contain" />
+          {lineItems.map((li) => (
+            <div key={li.key} className="flex gap-3 text-xs">
+              {li.image ? (
+                <img src={img(li.image, 120)} alt="" className="size-14 rounded-xl border border-brand-border bg-white object-contain" />
+              ) : (
+                <div className="size-14 shrink-0 rounded-xl border border-brand-border bg-brand-gray" aria-hidden="true" />
+              )}
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold">{directProduct.title}</p>
-                <p className="text-brand-muted">{selectedColor || "No color selected"} · 1</p>
+                <p className="truncate text-sm font-bold">{li.title}</p>
+                <p className="text-brand-muted">{li.colorName} · {li.qty}</p>
+                {getRx(li.key).enabled && <p className="mt-0.5 text-[10px] font-semibold text-accent-neon">Prescription added</p>}
               </div>
-              <span className="font-mono font-bold">{taka(directProduct.price)}</span>
+              <span className="font-mono font-bold">{taka(li.price * li.qty)}</span>
             </div>
-          ) : (
-            items.map((i) => (
-              <div key={i.key} className="flex gap-3 text-xs">
-                <img src={img(i.image, 120)} alt="" className="size-14 rounded-xl border border-brand-border bg-white object-contain" />
-                <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{i.title}</p><p className="text-brand-muted">{i.colorName} · {i.qty}</p></div>
-                <span className="font-mono font-bold">{taka(lineTotal(i))}</span>
-              </div>
-            ))
-          )}
+          ))}
         </div>
         <div className="space-y-2 border-t border-brand-border pt-4 font-mono text-sm">
           <div className="flex justify-between"><span>Subtotal</span><span>{taka(subtotal)}</span></div>
-          <div className="flex justify-between"><span>Delivery</span><span>{fee === 0 ? "FREE" : taka(fee)}</span></div>
+          <div className="flex justify-between"><span>Delivery</span><span>{fee === 0 ? <span className="font-semibold text-emerald-700">FREE {hasFreeDelivery ? "(Gift)" : ""}</span> : taka(fee)}</span></div>
           <div className="flex justify-between border-t border-brand-border pt-2 text-base font-extrabold"><span>Total</span><span>{taka(subtotal + fee)}</span></div>
         </div>
         <div className="space-y-1.5 rounded-2xl border border-brand-border bg-white p-3 text-[11px] text-brand-muted">
@@ -200,7 +325,7 @@ export function CheckoutForm({ directProduct = null, initialColor }: Props) {
           <p className="flex items-center gap-2"><Truck className="size-4" /> Pay when your frames arrive.</p>
         </div>
         <button disabled={loading || (directProduct ? directUnavailable : items.length === 0)} className="w-full rounded-full bg-brand-dark py-4 font-mono text-xs font-bold uppercase tracking-wider text-white transition hover:bg-black disabled:opacity-60">
-          {loading ? "Placing order..." : `Place Order — ${taka(subtotal + fee)}`}
+          {loading ? "Submitting..." : anyPrescription ? `Submit Prescription for Fitting Quote — ${taka(subtotal + fee)}` : `Place Order — ${taka(subtotal + fee)}`}
         </button>
         <p className="text-center text-[10px] text-brand-muted">Final price is confirmed from our catalog when you place the order.</p>
       </aside>

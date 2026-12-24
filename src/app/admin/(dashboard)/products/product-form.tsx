@@ -17,21 +17,21 @@ import { taka } from "@/lib/format";
 
 const EMPTY: ProductInput = {
   title: "", brand: "", sku: "", price: 0, originalPrice: null, description: "", stockQty: 10,
-  flags: { isNew: true, isBestSeller: false, isPremium: false, isFeatured: false, isLimitedDrop: false, inStock: true, isPublished: true },
+  flags: { isNew: true, isBestSeller: false, isPremium: false, isFeatured: false, isLimitedDrop: false, inStock: true, isPublished: true, freeDelivery: false },
   variants: [{ colorName: "Matte Obsidian", hex: "#000000", imageUrl: "", imageFileId: null, inStock: true }],
   images: [],
-  measurements: { lensWidth: 54, lensHeight: 40, bridge: 20, temple: 147, frameWidth: 143 },
+  measurements: { lensWidth: 54, bridge: 20, temple: 147, frameWidth: 143 },
   materials: { materialSlugs: [], note: "", lensCoating: "", hinge: "", weight: "", gender: "UNISEX", faceMatch: "" },
 };
 
 const FLAGS = [
   ["isNew", "New Arrival"], ["isBestSeller", "Best Seller"], ["isPremium", "Premium Series"],
   ["isFeatured", "Featured Drop"], ["isLimitedDrop", "Limited Drop"],
-  ["inStock", "In Stock"], ["isPublished", "Published"],
+  ["inStock", "In Stock"], ["isPublished", "Published"], ["freeDelivery", "Free Delivery (Gift)"],
 ] as const;
 
 const MEASURES = [
-  ["lensWidth", "Lens Width"], ["lensHeight", "Lens Height"], ["bridge", "Bridge Width"],
+  ["lensWidth", "Lens Width"], ["bridge", "Bridge Width"],
   ["temple", "Arm / Temple"], ["frameWidth", "Total Frame"],
 ] as const;
 
@@ -178,7 +178,7 @@ export function ProductForm({ brands, materials, initial, id }: { brands: Option
         </Section>
 
         <Section n={4} title="Frame Measurements & Ergonomics">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {MEASURES.map(([k, label]) => (
               <div key={k} className="space-y-1.5"><Label className="text-xs">{label} (mm)</Label>
                 <Input className={`${field} font-mono`} type="number" value={m[k]} onChange={(e) => setM(k, Number(e.target.value))} /></div>

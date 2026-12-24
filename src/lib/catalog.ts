@@ -13,6 +13,7 @@ type Row = Prisma.ProductGetPayload<{ include: typeof include }>;
 export type ProductCardData = {
   id: string; slug: string; title: string; brand: string; description: string;
   price: number; originalPrice: number | null; stockQty: number; inStock: boolean;
+  freeDelivery: boolean;
   badges: string[]; stamp: string; fit: string; material: string; lensCoating: string;
   weight: string; faceMatch: string; lensWidth: number; bridge: number; temple: number;
   rating: number; ratingCount: number;
@@ -24,10 +25,12 @@ export function toCard(p: Row): ProductCardData {
   const badges = [
     p.isNew && "NEW", p.isBestSeller && "BESTSELLER", p.isPremium && "PREMIUM",
     materialNames.some((n) => n.toLowerCase() === "titanium") && "TITANIUM", p.isLimitedDrop && "LIMITED",
+    (p as { freeDelivery?: boolean }).freeDelivery && "FREE DELIVERY",
   ].filter(Boolean) as string[];
   return {
     id: p.id, slug: p.slug, title: p.title, brand: p.brand.name, description: p.description,
     price: p.price, originalPrice: p.originalPrice, stockQty: p.stockQty, inStock: p.inStock && p.stockQty > 0,
+    freeDelivery: (p as { freeDelivery?: boolean }).freeDelivery ?? false,
     badges: badges.slice(0, 3), stamp: p.stamp, fit: p.fit,
     material: p.materialNote || materialNames.join(" & ") || "—", lensCoating: p.lensCoating,
     weight: p.weight, faceMatch: p.faceMatch, lensWidth: p.lensWidth, bridge: p.bridge, temple: p.temple,
@@ -99,7 +102,7 @@ export async function searchCards(q: string) {
 const EMPTY: CatalogFilters = { q: "", brands: [], collection: null, min: null, max: null, materials: [], genders: [], sort: "featured", page: 1 };
 
 export type ProductDetail = ProductCardData & {
-  sku: string; lensHeight: number; frameWidth: number; hinge: string; gender: string; images: string[];
+  sku: string; frameWidth: number; hinge: string; gender: string; images: string[]; freeDelivery: boolean;
 };
 
 export async function getProductBySlug(slug: string): Promise<ProductDetail | null> {
@@ -109,8 +112,9 @@ export async function getProductBySlug(slug: string): Promise<ProductDetail | nu
   });
   if (!p) return null;
   return {
-    ...toCard(p), sku: p.sku, lensHeight: p.lensHeight, frameWidth: p.frameWidth,
+    ...toCard(p), sku: p.sku, frameWidth: p.frameWidth,
     hinge: p.hinge, gender: p.gender, images: p.images.map((i) => i.url),
+    freeDelivery: (p as { freeDelivery?: boolean }).freeDelivery ?? false,
   };
 }
 
@@ -122,8 +126,4 @@ export async function getRelated(id: string, brandName: string) {
   return rows.slice(0, 8).map(toCard);
 }
 
-export async function getLensOptions() {
-  const out: Record<string, Record<string, number>> = {};
-  for (const r of await prisma.lensOption.findMany()) (out[r.type] ??= {})[r.power] = r.price;
-  return out;
-}
+// Lens price reference removed.
