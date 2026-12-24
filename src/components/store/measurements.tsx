@@ -45,7 +45,7 @@ export function Measurements({ p }: { p: ProductDetail }) {
           <p><span className="font-extrabold text-brand-dark">Frame Name:</span> FRAMOOS° {p.title}</p>
           {row("Model", p.sku)}
           <p><span className="font-bold text-brand-dark">Measurements:</span> Lens Width: {p.lensWidth}mm | Bridge: {p.bridge}mm | Temple: {p.temple}mm | Frame Width: {p.frameWidth}mm</p>
-          {row("Frame Material", p.material)}{row("Lens", p.lensCoating)}{row("Hinge", p.hinge)}{row("Weight", p.weight)}
+          {row("Frame Material", p.material)}{row("Glass / Lens", p.lensCoating)}{row("Hinge", p.hinge)}{row("Weight", p.weight)}
           {row("Best for", p.faceMatch)}
           {p.description && <p className="pt-2">{p.description}</p>}
         </div>

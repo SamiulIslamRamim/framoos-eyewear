@@ -15,13 +15,20 @@ import { toPayload } from "@/lib/product-mappers";
 import { uploadToImageKit } from "@/lib/upload-client";
 import { taka } from "@/lib/format";
 
+const GLASS_OPTIONS = [
+  "Demo plastic glass",
+  "Built-in Blue Cut glass",
+  "Built-in Blue Cut + Photo Sun glass",
+  "White glass with UV protection",
+] as const;
+
 const EMPTY: ProductInput = {
   title: "", brand: "", sku: "", price: 0, originalPrice: null, description: "", stockQty: 10,
-  flags: { isNew: true, isBestSeller: false, isPremium: false, isFeatured: false, isLimitedDrop: false, inStock: true, isPublished: true, freeDelivery: false },
+  flags: { isNew: true, isBestSeller: false, isPremium: false, isFeatured: false, isLimitedDrop: false, inStock: true, isPublished: true, freeDelivery: true },
   variants: [{ colorName: "Matte Obsidian", hex: "#000000", imageUrl: "", imageFileId: null, inStock: true }],
   images: [],
   measurements: { lensWidth: 54, bridge: 20, temple: 147, frameWidth: 143 },
-  materials: { materialSlugs: [], note: "", lensCoating: "", hinge: "", weight: "", gender: "UNISEX", faceMatch: "" },
+  materials: { materialSlugs: [], note: "", lensCoating: "Demo plastic glass", hinge: "", weight: "", gender: "UNISEX", faceMatch: "" },
 };
 
 const FLAGS = [
@@ -211,8 +218,23 @@ export function ProductForm({ brands, materials, initial, id }: { brands: Option
             </div>
             <div className="space-y-1.5"><Label>Material description</Label>
               <Input className={field} placeholder="Italian Acetate & Titanium" value={f.materials.note} onChange={(e) => setX("note", e.target.value)} /></div>
-            <div className="space-y-1.5"><Label>Lens Coating</Label>
-              <Input className={field} placeholder="Anti-Blue Light & UV400" value={f.materials.lensCoating} onChange={(e) => setX("lensCoating", e.target.value)} /></div>
+            <div className="space-y-1.5">
+              <Label>Glass / Lens Option</Label>
+              <Select
+                value={GLASS_OPTIONS.includes(f.materials.lensCoating as (typeof GLASS_OPTIONS)[number]) ? f.materials.lensCoating : "__custom__"}
+                onValueChange={(v) => setX("lensCoating", v === "__custom__" ? "" : v)}
+              >
+                <SelectTrigger className={field}><SelectValue placeholder="Select glass option" /></SelectTrigger>
+                <SelectContent>
+                  {GLASS_OPTIONS.map((o) => <SelectItem key={o} value={o}>{o}</SelectItem>)}
+                  <SelectItem value="__custom__">Custom...</SelectItem>
+                </SelectContent>
+              </Select>
+              {!GLASS_OPTIONS.includes(f.materials.lensCoating as (typeof GLASS_OPTIONS)[number]) && (
+                <Input className={field} placeholder="Enter custom glass/lens option" value={f.materials.lensCoating} onChange={(e) => setX("lensCoating", e.target.value)} />
+              )}
+              <p className="text-[11px] text-muted-foreground">Default is demo plastic glass. Choose a preset or enter a custom option.</p>
+            </div>
             <div className="space-y-1.5"><Label>Hinge</Label>
               <Input className={field} placeholder="Spring Hinge" value={f.materials.hinge} onChange={(e) => setX("hinge", e.target.value)} /></div>
             <div className="space-y-1.5"><Label>Weight</Label>

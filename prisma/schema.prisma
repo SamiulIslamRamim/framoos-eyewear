@@ -88,7 +88,7 @@ model Product {
   isLimitedDrop Boolean @default(false)
   inStock       Boolean @default(true)
   isPublished   Boolean @default(true)
-  freeDelivery  Boolean @default(false)
+  freeDelivery  Boolean @default(true)
 
   // measurements (admin Section 4) — mm
   lensWidth  Int
@@ -250,5 +250,17 @@ model Subscriber {
   createdAt DateTime @default(now())
 
   @@map("subscribers")
+}
+
+model Document {
+  id          String   @id @default(cuid())
+  label       String
+  note        String   @default("")
+  imageUrl    String
+  imageFileId String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@map("documents")
 }
 

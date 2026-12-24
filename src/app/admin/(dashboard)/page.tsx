@@ -25,7 +25,7 @@ export default async function AdminHome() {
     ["BEST SELLERS", best],
     ["FEATURED DROPS", featured],
     ["PENDING ORDERS", pending],
-    ["LOW STOCK (≤3)", lowStock],
+    ["LOW STOCK (<=3)", lowStock],
   ] as const;
 
   return (
@@ -40,7 +40,7 @@ export default async function AdminHome() {
             Preview Storefront
           </Link>
           <Link
-            href="/Linkpi/admin/products/export"
+            href="/api/admin/products/export"
             className="rounded-lg border border-dark-border px-3 py-2 hover:bg-dark-hover"
           >
             Export Catalog
@@ -52,8 +52,7 @@ export default async function AdminHome() {
         </span>
       </div>
 
-      <div className="
-      grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-4 sm:gap-4 lg:grid-cols-3 xl:grid-cols-6">
         {kpis.map(([label, v]) => (
           <div
             key={label}

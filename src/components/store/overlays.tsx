@@ -106,7 +106,7 @@ function QuickView() {
             </div>
             <ul className="space-y-1 font-mono text-xs text-brand-muted">
               {p.material && <li>Material: <b className="text-brand-dark">{p.material}</b></li>}
-              {p.lensCoating && <li>Lens: <b className="text-brand-dark">{p.lensCoating}</b></li>}
+              {p.lensCoating && <li>Glass: <b className="text-brand-dark">{p.lensCoating}</b></li>}
               {p.weight && <li>Weight: <b className="text-brand-dark">{p.weight}</b></li>}
               {p.faceMatch && <li>Best for: <b className="text-brand-dark">{p.faceMatch}</b></li>}
             </ul>
@@ -161,52 +161,62 @@ function CartDrawer() {
   const set = useUI((s) => s.set);
   const { items, setQty, remove } = useCart();
   const subtotal = cartSubtotal(items);
-  const pct = Math.min(100, Math.round((subtotal / SITE.freeShippingThreshold) * 100));
+  const hasFreeDelivery = items.some((i) => i.freeDelivery);
+  const pct = hasFreeDelivery ? 100 : Math.min(100, Math.round((subtotal / SITE.freeShippingThreshold) * 100));
   const left = Math.max(0, SITE.freeShippingThreshold - subtotal);
 
   return (
     <Sheet open={open} onOpenChange={(o) => set({ cartOpen: o })}>
-      <SheetContent side="right" className="flex w-full max-w-md flex-col gap-0 p-6">
-        <SheetHeader className="border-b border-brand-border p-0 pb-4">
-          <SheetTitle className="font-mono text-lg font-extrabold">Your Shopping Bag</SheetTitle>
+      <SheetContent side="right" className="flex w-[min(100vw,28rem)] max-w-[calc(100vw-0.5rem)] flex-col gap-0 p-4 sm:max-w-md sm:p-6">
+        <SheetHeader className="border-b border-brand-border p-0 pb-4 pr-10">
+          <SheetTitle className="font-mono text-base font-extrabold sm:text-lg">Your Shopping Bag</SheetTitle>
         </SheetHeader>
-        <div className="my-4 space-y-2 rounded-2xl border border-brand-border bg-brand-offwhite p-3.5 font-mono text-xs">
-          <div className="flex justify-between font-bold">
-            <span>{left > 0 ? `Add ${taka(left)} for Free Delivery` : "You've unlocked Free Delivery 🎉"}</span>
-            <span className="text-accent-neon">{pct}%</span>
+        <div className="my-4 space-y-2 rounded-2xl border border-brand-border bg-brand-offwhite p-3 font-mono text-[11px] sm:p-3.5 sm:text-xs">
+          <div className="flex items-start justify-between gap-3 font-bold">
+            <span className="min-w-0 leading-relaxed">
+              {hasFreeDelivery
+                ? "Free delivery is active for an item in your bag."
+                : left > 0
+                  ? `Add ${taka(left)} for Free Delivery`
+                  : "You've unlocked Free Delivery"}
+            </span>
+            <span className="shrink-0 text-accent-neon">{pct}%</span>
           </div>
           <div className="h-2 overflow-hidden rounded-full bg-gray-200"><div className="h-full bg-accent-neon transition-all duration-500" style={{ width: `${pct}%` }} /></div>
         </div>
-        <div className="flex-1 space-y-4 overflow-y-auto">
+        <div className="flex-1 space-y-4 overflow-y-auto overflow-x-hidden pr-1">
           {!items.length && <p className="py-12 text-center font-mono text-xs text-brand-muted">Your shopping bag is empty.</p>}
           {items.map((i) => (
             <div key={i.key} className="flex gap-3">
               {i.image ? (
-                <img src={img(i.image, 160)} alt="" className="size-20 rounded-2xl border border-brand-border bg-brand-offwhite object-contain" />
+                <img src={img(i.image, 160)} alt="" className="size-16 shrink-0 rounded-2xl border border-brand-border bg-brand-offwhite object-contain sm:size-20" />
               ) : (
-                <div className="size-20 rounded-2xl border border-brand-border bg-brand-offwhite" aria-hidden="true" />
+                <div className="size-16 shrink-0 rounded-2xl border border-brand-border bg-brand-offwhite sm:size-20" aria-hidden="true" />
               )}
               <div className="min-w-0 flex-1 font-mono text-xs">
                 <p className="truncate text-sm font-bold">{i.title}</p>
-                <p className="text-brand-muted">{i.colorName}{i.lensType ? ` · ${i.lensType} / ${i.lensPower}` : ""}</p>
+                <p className="truncate text-brand-muted">{i.colorName}{i.lensType ? ` · ${i.lensType} / ${i.lensPower}` : ""}</p>
+                {i.freeDelivery && <p className="mt-0.5 text-[10px] font-semibold text-emerald-700">Free delivery</p>}
                 <div className="mt-2 flex items-center gap-2">
                   <button onClick={() => setQty(i.key, i.qty - 1)} className="rounded-full border p-1" aria-label="Less"><Minus className="size-3" /></button>
                   <span className="w-5 text-center font-bold">{i.qty}</span>
                   <button onClick={() => setQty(i.key, i.qty + 1)} className="rounded-full border p-1" aria-label="More"><Plus className="size-3" /></button>
                 </div>
               </div>
-              <div className="flex flex-col items-end justify-between font-mono text-sm font-bold">
-                {taka(lineTotal(i))}
+              <div className="flex shrink-0 flex-col items-end justify-between font-mono text-xs font-bold sm:text-sm">
+                <span>{taka(lineTotal(i))}</span>
                 <button onClick={() => remove(i.key)} aria-label="Remove" className="text-brand-muted hover:text-red-500"><Trash2 className="size-4" /></button>
               </div>
             </div>
           ))}
         </div>
-        <div className="space-y-4 border-t border-brand-border pt-6 font-mono text-xs">
+        <div className="space-y-3 border-t border-brand-border pt-4 font-mono text-xs sm:space-y-4 sm:pt-6">
           <div className="flex justify-between text-sm font-bold"><span>Subtotal</span><span>{taka(subtotal)}</span></div>
-          <p className="text-[10px] text-brand-muted">Delivery calculated at checkout.</p>
+          <p className="text-[10px] leading-relaxed text-brand-muted">
+            {hasFreeDelivery ? "Delivery is free for this order." : "Delivery calculated at checkout."}
+          </p>
           <Link href="/checkout" onClick={() => set({ cartOpen: false })} aria-disabled={!items.length}
-            className={`block rounded-full bg-brand-dark py-4 text-center font-bold uppercase text-white hover:bg-black ${!items.length ? "pointer-events-none opacity-50" : ""}`}>
+            className={`block rounded-full bg-brand-dark py-3.5 text-center font-bold uppercase text-white hover:bg-black sm:py-4 ${!items.length ? "pointer-events-none opacity-50" : ""}`}>
             Proceed to Checkout
           </Link>
         </div>

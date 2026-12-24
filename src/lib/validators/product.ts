@@ -28,7 +28,7 @@ export const productSchema = z.object({
   materials: z.object({
     materialSlugs: z.array(z.string().trim().min(1)).default([]),
     note: z.string().max(120).default(""),
-    lensCoating: z.string().max(120).default(""),
+    lensCoating: z.string().max(120).default("Demo plastic glass"),
     hinge: z.string().max(60).default(""),
     weight: z.string().max(20).default(""),
     gender: z.enum(["UNISEX", "MEN", "WOMEN"]).default("UNISEX"),

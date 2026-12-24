@@ -1,7 +1,6 @@
 import { prisma } from "@/lib/prisma";
 import { requireAdminPage } from "@/lib/session";
 import { AdminNav } from "./admin-nav";
-import { LogoutButton } from "./logout-button";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const s = await requireAdminPage();
@@ -10,18 +9,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
     prisma.prescription.count({ where: { handled: false } }),
     prisma.contactMessage.count({ where: { handled: false } }),
   ]);
+
   return (
-    <div>
-      <header className="flex items-center justify-between border-b border-dark-border bg-dark-surface px-6 py-3">
-        <span className="font-extrabold tracking-tight">FRAMOOS <span className="text-neon">--</span> Admin</span>
-        <div className="flex items-center gap-4 text-sm">
-          <span className="font-mono text-xs text-muted-foreground">{s.email}</span>
-          <LogoutButton />
-        </div>
-      </header>
-      <main className="mx-auto max-w-7xl space-y-6 p-6">
-        <AdminNav badges={{ "/admin/orders": orders, "/admin/prescriptions": rx, "/admin/messages": msgs }} />
-        {children}
+    <div className="min-h-screen bg-dark-bg">
+      <AdminNav
+        email={s.email}
+        badges={{ "/admin/orders": orders, "/admin/prescriptions": rx, "/admin/messages": msgs }}
+      />
+      <main className="min-w-0 px-4 py-4 sm:px-6 sm:py-6 lg:pl-[19.5rem] lg:pr-6">
+        <div className="mx-auto max-w-7xl space-y-6">{children}</div>
       </main>
     </div>
   );
