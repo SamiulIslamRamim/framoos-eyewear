@@ -15,7 +15,7 @@ export async function PUT(req: Request, { params }: Ctx) {
   if (!parsed.success) return NextResponse.json({ error: "Invalid data", issues: parsed.error.flatten() }, { status: 400 });
   const d = parsed.data;
 
-  const existing = await prisma.product.findUnique({ where: { id }, include: { variants: true, images: true } });
+  const existing = await prisma.product.findUnique({ where: { id }, include: { variants: { include: { images: true } }, images: true } });
   if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const brand = await prisma.brand.findUnique({ where: { name: d.brand } });
   if (!brand) return NextResponse.json({ error: "Unknown brand" }, { status: 400 });
@@ -52,7 +52,7 @@ export async function DELETE(_: Request, { params }: Ctx) {
   if (!(await getSession())) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await params;
 
-  const p = await prisma.product.findUnique({ where: { id }, include: { variants: true, images: true } });
+  const p = await prisma.product.findUnique({ where: { id }, include: { variants: { include: { images: true } }, images: true } });
   if (!p) return NextResponse.json({ error: "Not found" }, { status: 404 });
 
   try {
@@ -62,6 +62,6 @@ export async function DELETE(_: Request, { params }: Ctx) {
       return NextResponse.json({ error: "This product has orders. Unpublish it instead." }, { status: 409 });
     throw e;
   }
-  await deleteImages([...p.variants.map((v) => v.imageFileId), ...p.images.map((i) => i.fileId)]);
+  await deleteImages([...p.variants.flatMap((v: any) => [v.imageFileId, ...((v.images ?? []) as any[]).map((i) => i.fileId)]), ...p.images.map((i) => i.fileId)]);
   return NextResponse.json({ ok: true });
 }

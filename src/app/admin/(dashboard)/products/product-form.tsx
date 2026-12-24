@@ -25,7 +25,7 @@ const GLASS_OPTIONS = [
 const EMPTY: ProductInput = {
   title: "", brand: "", sku: "", price: 0, originalPrice: null, description: "", stockQty: 10,
   flags: { isNew: true, isBestSeller: false, isPremium: false, isFeatured: false, isLimitedDrop: false, inStock: true, isPublished: true, freeDelivery: true },
-  variants: [{ colorName: "Matte Obsidian", hex: "#000000", imageUrl: "", imageFileId: null, inStock: true }],
+  variants: [{ colorName: "Matte Obsidian", hex: "#000000", imageUrl: "", imageFileId: null, images: [], inStock: true }],
   images: [],
   measurements: { lensWidth: 54, bridge: 20, temple: 147, frameWidth: 128, fit: "MEDIUM FIT", fitMode: "AUTO" },
   materials: { materialSlugs: [], note: "", lensCoating: "Demo plastic glass", hinge: "", weight: "", gender: "UNISEX", faceMatch: "" },
@@ -91,10 +91,29 @@ export function ProductForm({ brands, materials, initial, id }: { brands: Option
     setBusy(true);
     try { return await fn(); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
   }
-  const uploadVariant = (i: number, file?: File) => file && withBusy(async () => {
-    const { url, fileId } = await uploadToImageKit(file);
-    setVariant(i, { imageUrl: url, imageFileId: fileId });
+  const addVariantImages = (i: number, files: FileList | null) => files && withBusy(async () => {
+    const added: { url: string; fileId: string | null }[] = [];
+    for (const file of Array.from(files)) added.push(await uploadToImageKit(file));
+    setF((s) => ({
+      ...s,
+      variants: s.variants.map((v, j) => {
+        if (j !== i) return v;
+        const images = [...(v.images ?? []), ...added].slice(0, 10);
+        const primary = images[0];
+        return { ...v, images, imageUrl: primary?.url ?? "", imageFileId: primary?.fileId ?? null };
+      }),
+    }));
   });
+  const removeVariantImage = (vi: number, imageIndex: number) =>
+    setF((s) => ({
+      ...s,
+      variants: s.variants.map((v, j) => {
+        if (j !== vi) return v;
+        const images = (v.images ?? []).filter((_, k) => k !== imageIndex);
+        const primary = images[0];
+        return { ...v, images, imageUrl: primary?.url ?? "", imageFileId: primary?.fileId ?? null };
+      }),
+    }));
   const uploadGallery = (files: FileList | null) => files && withBusy(async () => {
     const added: ProductInput["images"] = [];
     for (const file of Array.from(files)) added.push(await uploadToImageKit(file));
@@ -161,28 +180,47 @@ export function ProductForm({ brands, materials, initial, id }: { brands: Option
         </Section>
 
         <Section n={3} title="Color Variants">
-          {f.variants.map((v, i) => (
-            <div key={i} className={`flex flex-wrap items-center gap-3 rounded-lg border p-3 ${i === preview ? "border-neon" : "border-dark-border"}`}>
-              <input type="color" value={v.hex} onChange={(e) => setVariant(i, { hex: e.target.value })}
-                onClick={() => setPreview(i)} className="size-10 cursor-pointer rounded border-0 bg-transparent" aria-label="Pick color" />
-              <Input className={`${field} w-44`} placeholder="Color name" value={v.colorName}
-                onFocus={() => setPreview(i)} onChange={(e) => setVariant(i, { colorName: e.target.value })} />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              {v.imageUrl ? <img src={v.imageUrl} alt="" className="size-10 rounded object-cover" /> : <div className="size-10 rounded bg-dark-surface" />}
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-dark-border px-3 py-2 text-xs font-bold hover:bg-dark-hover">
-                <Upload className="size-3.5" /> Upload
-                <input type="file" accept="image/*" hidden onChange={(e) => uploadVariant(i, e.target.files?.[0])} />
-              </label>
-              <label className="flex items-center gap-2 text-xs text-gray-300">
-                <Switch checked={v.inStock ?? true} onCheckedChange={(val) => setVariant(i, { inStock: val })} />
-                {v.inStock === false ? "Out of stock" : "Available"}
-              </label>
-              <Button type="button" size="icon" variant="ghost" className="ml-auto text-red-400" disabled={f.variants.length === 1}
-                onClick={() => { set("variants", f.variants.filter((_, j) => j !== i)); setPreview(0); }}><Trash2 className="size-4" /></Button>
-            </div>
-          ))}
+          <p className="text-xs text-muted-foreground">Each color can have multiple images. The first image is used as the main image.</p>
+          {f.variants.map((v, i) => {
+            const vImages = v.images?.length ? v.images : (v.imageUrl ? [{ url: v.imageUrl, fileId: v.imageFileId ?? null }] : []);
+            return (
+              <div key={i} className={`space-y-3 rounded-lg border p-3 ${i === preview ? "border-neon" : "border-dark-border"}`}>
+                <div className="flex flex-wrap items-center gap-3">
+                  <input type="color" value={v.hex} onChange={(e) => setVariant(i, { hex: e.target.value })}
+                    onClick={() => setPreview(i)} className="size-10 cursor-pointer rounded border-0 bg-transparent" aria-label="Pick color" />
+                  <Input className={`${field} min-w-[10rem] flex-1`} placeholder="Color name" value={v.colorName}
+                    onFocus={() => setPreview(i)} onChange={(e) => setVariant(i, { colorName: e.target.value })} />
+                  <label className="flex items-center gap-2 text-xs text-gray-300">
+                    <Switch checked={v.inStock ?? true} onCheckedChange={(val) => setVariant(i, { inStock: val })} />
+                    {v.inStock === false ? "Out of stock" : "Available"}
+                  </label>
+                  <Button type="button" size="icon" variant="ghost" className="ml-auto text-red-400" disabled={f.variants.length === 1}
+                    onClick={() => { set("variants", f.variants.filter((_, j) => j !== i)); setPreview(0); }}><Trash2 className="size-4" /></Button>
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {vImages.map((img, imgIdx) => (
+                    <div key={`${img.url}-${imgIdx}`} className="group relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={img.url} alt="" className="size-16 rounded-lg border border-dark-border object-cover" />
+                      {imgIdx === 0 && <span className="absolute left-1 top-1 rounded bg-black/80 px-1 py-0.5 text-[8px] font-bold text-neon">MAIN</span>}
+                      <button type="button" onClick={() => removeVariantImage(i, imgIdx)}
+                        className="absolute -right-1.5 -top-1.5 hidden rounded-full bg-red-500 p-1 text-white group-hover:block" aria-label="Remove image">
+                        <Trash2 className="size-3" />
+                      </button>
+                    </div>
+                  ))}
+                  <label className="grid size-16 cursor-pointer place-items-center rounded-lg border border-dashed border-dark-border text-muted-foreground hover:border-neon hover:text-neon">
+                    <Upload className="size-4" />
+                    <input type="file" accept="image/*" multiple hidden onChange={(e) => { addVariantImages(i, e.target.files); e.currentTarget.value = ""; }} />
+                  </label>
+                </div>
+                <p className="text-[11px] text-muted-foreground">{vImages.length ? `${vImages.length} image(s) for this color` : "No images yet. Upload one or more images for this color."}</p>
+              </div>
+            );
+          })}
           <Button type="button" variant="outline" size="sm" className="border-dark-border bg-transparent"
-            onClick={() => set("variants", [...f.variants, { colorName: "", hex: "#222222", imageUrl: "", imageFileId: null, inStock: true }])}>
+            onClick={() => set("variants", [...f.variants, { colorName: "", hex: "#222222", imageUrl: "", imageFileId: null, images: [], inStock: true }])}>
             <Plus className="size-4" /> Add Color
           </Button>
 

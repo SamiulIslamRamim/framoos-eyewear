@@ -3,7 +3,7 @@ import { productToInput, toPayload } from "@/lib/product-mappers";
 import Link from "next/link";
 
 export default async function JsonPage() {
-  const rows = await prisma.product.findMany({ include: { brand: true, materials: true, variants: true, images: true }, orderBy: { createdAt: "desc" } });
+  const rows = await prisma.product.findMany({ include: { brand: true, materials: true, variants: { include: { images: { orderBy: { position: "asc" } } }, orderBy: { position: "asc" } }, images: { orderBy: { position: "asc" } } }, orderBy: { createdAt: "desc" } });
   const json = JSON.stringify(rows.map((p) => toPayload(productToInput(p), p.id)), null, 2);
   return (
     <div className="rounded-xl border border-dark-border bg-dark-card p-5">

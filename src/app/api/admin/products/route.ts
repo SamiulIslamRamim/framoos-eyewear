@@ -25,7 +25,19 @@ export function scalarData(d: ProductInput) {
   };
 }
 export const variantRows = (d: ProductInput) =>
-  d.variants.map((v, position) => ({ colorName: v.colorName, hex: v.hex, imageUrl: v.imageUrl, imageFileId: v.imageFileId, inStock: v.inStock ?? true, position }));
+  d.variants.map((v, position) => {
+    const images = (v.images?.length ? v.images : (v.imageUrl ? [{ url: v.imageUrl, fileId: v.imageFileId ?? null }] : [])).slice(0, 10);
+    const primary = images[0];
+    return {
+      colorName: v.colorName,
+      hex: v.hex,
+      imageUrl: primary?.url ?? "",
+      imageFileId: primary?.fileId ?? null,
+      inStock: v.inStock ?? true,
+      position,
+      images: { create: images.map((img, i) => ({ url: img.url, fileId: img.fileId ?? null, position: i })) },
+    };
+  });
 export const imageRows = (d: ProductInput) =>
   d.images.map((i, position) => ({ url: i.url, fileId: i.fileId, position }));
 

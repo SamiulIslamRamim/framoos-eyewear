@@ -6,7 +6,7 @@ export const PAGE_SIZE = 12;
 const include = {
   brand: true,
   materials: { where: { active: true }, orderBy: { name: "asc" as const } },
-  variants: { orderBy: { position: "asc" as const } },
+  variants: { orderBy: { position: "asc" as const }, include: { images: { orderBy: { position: "asc" as const } } } },
 };
 type Row = Prisma.ProductGetPayload<{ include: typeof include }>;
 
@@ -17,7 +17,7 @@ export type ProductCardData = {
   badges: string[]; stamp: string; fit: string; material: string; lensCoating: string;
   weight: string; faceMatch: string; lensWidth: number; bridge: number; temple: number;
   rating: number; ratingCount: number;
-  variants: { colorName: string; hex: string; imageUrl: string; inStock: boolean }[];
+  variants: { colorName: string; hex: string; imageUrl: string; inStock: boolean; images: string[] }[];
 };
 
 export function toCard(p: Row): ProductCardData {
@@ -35,7 +35,11 @@ export function toCard(p: Row): ProductCardData {
     material: p.materialNote || materialNames.join(" & ") || "—", lensCoating: p.lensCoating,
     weight: p.weight, faceMatch: p.faceMatch, lensWidth: p.lensWidth, bridge: p.bridge, temple: p.temple,
     rating: p.ratingAvg, ratingCount: p.ratingCount,
-    variants: p.variants.map((v) => ({ colorName: v.colorName, hex: v.hex, imageUrl: v.imageUrl, inStock: (v as { inStock?: boolean }).inStock ?? true })),
+    variants: p.variants.map((v: any) => {
+      const imgs = [...(v.images ?? [])].sort((a: any, b: any) => (a.position ?? 0) - (b.position ?? 0)).map((i: any) => i.url).filter(Boolean);
+      const all = imgs.length ? imgs : (v.imageUrl ? [v.imageUrl] : []);
+      return { colorName: v.colorName, hex: v.hex, imageUrl: all[0] ?? v.imageUrl ?? "", inStock: (v as { inStock?: boolean }).inStock ?? true, images: all };
+    }),
   };
 }
 
@@ -108,7 +112,7 @@ export type ProductDetail = ProductCardData & {
 export async function getProductBySlug(slug: string): Promise<ProductDetail | null> {
   const p = await prisma.product.findFirst({
     where: { slug, isPublished: true },
-    include: { brand: true, materials: { where: { active: true }, orderBy: { name: "asc" } }, variants: { orderBy: { position: "asc" } }, images: { orderBy: { position: "asc" } } },
+    include: { brand: true, materials: { where: { active: true }, orderBy: { name: "asc" } }, variants: { orderBy: { position: "asc" }, include: { images: { orderBy: { position: "asc" } } } }, images: { orderBy: { position: "asc" } } },
   });
   if (!p) return null;
   return {

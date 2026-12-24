@@ -25,9 +25,11 @@ export function PdpMain({ p, children }: { p: ProductDetail; children?: React.Re
     const out: Slide[] = [];
     const seen = new Set<string>();
     p.variants.forEach((v, variantIndex) => {
-      if (v.imageUrl && !seen.has(v.imageUrl)) {
-        seen.add(v.imageUrl);
-        out.push({ url: v.imageUrl, variantIndex });
+      const imgs = (v.images?.length ? v.images : (v.imageUrl ? [v.imageUrl] : [])).filter(Boolean);
+      for (const url of imgs) {
+        if (seen.has(url)) continue;
+        seen.add(url);
+        out.push({ url, variantIndex });
       }
     });
     // Shared/gallery images: keep them after variant images (no variant switch).
