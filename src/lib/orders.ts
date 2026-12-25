@@ -48,6 +48,7 @@ export async function createOrder(d: OrderInput) {
           data: {
             orderNo: newOrderNo(),
             name: d.name, phone: normalizeBdPhone(d.phone)!, email: d.email || null,
+            whatsapp: d.whatsapp?.trim() || normalizeBdPhone(d.phone) || null,
             zone: d.zone, address: d.address, area: d.area, note: d.note ?? "",
             subtotal, deliveryFee: fee, total: subtotal + fee,
             items: {

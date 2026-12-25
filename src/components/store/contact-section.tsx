@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Mail, MapPin, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
-import { SITE, waLink } from "@/lib/config";
+import { SITE } from "@/lib/config";
 
 const input = "w-full rounded-2xl border border-brand-border bg-white px-4 py-3 outline-none focus:border-brand-dark";
 
@@ -19,10 +19,8 @@ export function ContactSection() {
     setLoading(false);
     if (!res.ok) return toast.error((await res.json().catch(() => null))?.error ?? "Please fill in all fields.");
 
-    const msg = `Hello FRAMOOS, I need help.\nName: ${fd.name}\n${mode === "whatsapp" ? `WhatsApp: ${fd.whatsapp}` : `Email: ${fd.email}`}\nMessage: ${fd.message}`;
-    window.open(waLink(msg), "_blank");
     form.reset();
-    toast.success("Saved! WhatsApp opened with your message ready to send.");
+    toast.success("Message sent! Our team will contact you soon.");
   }
 
   return (
@@ -58,7 +56,7 @@ export function ContactSection() {
             <label className="block space-y-1"><span className="font-bold uppercase">Message / Query</span>
               <textarea name="message" rows={3} required placeholder="How can we help with your eyewear choice?" className={`${input} rounded-2xl`} /></label>
             <button disabled={loading} className="w-full rounded-2xl bg-brand-dark py-4 font-bold uppercase text-white shadow-md transition hover:bg-black disabled:opacity-60">
-              {loading ? "Sending..." : "Send Message on WhatsApp"}
+              {loading ? "Sending..." : "Send Message"}
             </button>
           </form>
         </div>

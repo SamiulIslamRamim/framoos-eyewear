@@ -14,6 +14,7 @@ const rx = z.object({
 export const orderSchema = z.object({
   name: z.string().trim().min(2, "Enter your full name").max(80),
   phone: z.string().trim().refine((v) => normalizeBdPhone(v) !== null, "Enter a valid Bangladeshi mobile number"),
+  whatsapp: z.string().trim().max(30).optional().or(z.literal("")),
   email: z.string().trim().email("Enter a valid email").optional().or(z.literal("")),
   zone: z.enum(["DHAKA", "OUTSIDE"]),
   address: z.string().trim().min(8, "Enter your full delivery address").max(300),
